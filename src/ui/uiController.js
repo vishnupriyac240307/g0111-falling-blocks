@@ -1,0 +1,516 @@
+import { PIECE_STYLES, SPECIAL_DESCRIPTIONS } from '../engine/constants.js';
+import { LEVELS } from '../engine/levels.js';
+import { isSpecialPieceType } from '../engine/pieces.js';
+
+/**
+ * Manages DOM screens, HUD bindings, Level Select cards, and native <dialog> modals.
+ */
+export class UIController {
+  constructor(callbacks) {
+    this.callbacks = callbacks;
+    this.calloutTimer = null;
+    this.tutorialDismissed = false;
+
+    this.els = {
+      menuScreen: document.getElementById('menu-screen'),
+      gameScreen: document.getElementById('game-screen'),
+      levelCardsGrid: document.getElementById('level-cards-grid'),
+      menuBestScore: document.getElementById('menu-best-score'),
+      menuMuteBtn: document.getElementById('menu-mute-btn'),
+      gameMuteBtn: document.getElementById('game-mute-btn'),
+
+      hudLevelCode: document.getElementById('hud-level-code'),
+      hudLevelName: document.getElementById('hud-level-name'),
+      hudDifficultyPill: document.getElementById('hud-difficulty-pill'),
+      objectivesList: document.getElementById('objectives-list'),
+      timerBox: document.getElementById('timer-box'),
+      hudTimer: document.getElementById('hud-timer'),
+      hudCombo: document.getElementById('hud-combo'),
+      hudSpeed: document.getElementById('hud-speed'),
+      statusBanner: document.getElementById('status-banner'),
+      statusBannerTitle: document.getElementById('status-banner-title'),
+      statusBannerDesc: document.getElementById('status-banner-desc'),
+      tutorialCard: document.getElementById('tutorial-card'),
+      tutorialStepsList: document.getElementById('tutorial-steps-list'),
+
+      hudScore: document.getElementById('hud-score'),
+      hudBest: document.getElementById('hud-best'),
+      hudRows: document.getElementById('hud-rows'),
+      nextTypeBadge: document.getElementById('next-type-badge'),
+      specialInfoText: document.getElementById('special-info-text'),
+      specialCallout: document.getElementById('special-callout'),
+      specialCalloutBadge: document.getElementById('special-callout-badge'),
+      specialCalloutText: document.getElementById('special-callout-text'),
+
+      // Dialogs
+      introDialog: document.getElementById('level-intro-dialog'),
+      introCode: document.getElementById('intro-code'),
+      introTitle: document.getElementById('intro-title'),
+      introSubtitle: document.getElementById('intro-subtitle'),
+      introDesc: document.getElementById('intro-desc'),
+      introFeatures: document.getElementById('intro-features'),
+      introTip: document.getElementById('intro-tip'),
+
+      pauseDialog: document.getElementById('pause-dialog'),
+      completeDialog: document.getElementById('level-complete-dialog'),
+      completeSubtitle: document.getElementById('complete-subtitle'),
+      completeStats: document.getElementById('complete-stats'),
+
+      gameOverDialog: document.getElementById('game-over-dialog'),
+      gameOverReason: document.getElementById('game-over-reason'),
+      gameOverStats: document.getElementById('game-over-stats'),
+
+      victoryDialog: document.getElementById('victory-dialog'),
+      victoryStats: document.getElementById('victory-stats'),
+
+      howToDialog: document.getElementById('how-to-play-dialog'),
+      settingsDialog: document.getElementById('settings-dialog'),
+
+      settingSfx: document.getElementById('setting-sfx-volume'),
+      settingMusic: document.getElementById('setting-music-volume'),
+      settingMute: document.getElementById('setting-mute'),
+      settingGhost: document.getElementById('setting-ghost'),
+      settingReducedMotion: document.getElementById('setting-reduced-motion'),
+      resetFeedback: document.getElementById('reset-feedback'),
+    };
+
+    this.bindEvents();
+    this.installDialogLightDismissFallback();
+  }
+
+  bindEvents() {
+    document.getElementById('play-btn').addEventListener('click', () => {
+      this.callbacks.onStartCampaign();
+    });
+    document.getElementById('how-to-play-btn').addEventListener('click', () => {
+      this.openDialog(this.els.howToDialog);
+    });
+    document.getElementById('menu-settings-btn').addEventListener('click', () => {
+      this.els.resetFeedback.textContent = '';
+      this.openDialog(this.els.settingsDialog);
+    });
+    this.els.menuMuteBtn.addEventListener('click', () => this.callbacks.onToggleMute());
+    this.els.gameMuteBtn.addEventListener('click', () => this.callbacks.onToggleMute());
+
+    document.getElementById('game-menu-btn').addEventListener('click', () => {
+      this.callbacks.onReturnToMenu();
+    });
+    document.getElementById('hud-help-btn').addEventListener('click', () => {
+      this.callbacks.onOpenHelpDuringGame();
+    });
+    document.getElementById('tutorial-dismiss-btn').addEventListener('click', () => {
+      this.tutorialDismissed = true;
+      this.els.tutorialCard.hidden = true;
+    });
+
+    // Intro Dialog
+    document.getElementById('intro-start-btn').addEventListener('click', () => {
+      this.els.introDialog.close();
+      this.callbacks.onConfirmLaunchLevel();
+    });
+    document.getElementById('intro-back-btn').addEventListener('click', () => {
+      this.els.introDialog.close();
+      this.callbacks.onReturnToMenu();
+    });
+
+    // Pause Dialog
+    document.getElementById('pause-resume-btn').addEventListener('click', () => {
+      this.els.pauseDialog.close();
+      this.callbacks.onResume();
+    });
+    document.getElementById('pause-restart-btn').addEventListener('click', () => {
+      this.els.pauseDialog.close();
+      this.callbacks.onRestartLevel();
+    });
+    document.getElementById('pause-howto-btn').addEventListener('click', () => {
+      this.openDialog(this.els.howToDialog);
+    });
+    document.getElementById('pause-settings-btn').addEventListener('click', () => {
+      this.els.resetFeedback.textContent = '';
+      this.openDialog(this.els.settingsDialog);
+    });
+    document.getElementById('pause-menu-btn').addEventListener('click', () => {
+      this.els.pauseDialog.close();
+      this.callbacks.onReturnToMenu();
+    });
+
+    // Level Complete Dialog
+    document.getElementById('complete-next-btn').addEventListener('click', () => {
+      this.els.completeDialog.close();
+      this.callbacks.onNextLevel();
+    });
+    document.getElementById('complete-replay-btn').addEventListener('click', () => {
+      this.els.completeDialog.close();
+      this.callbacks.onRestartLevel();
+    });
+
+    // Game Over Dialog
+    document.getElementById('gameover-retry-btn').addEventListener('click', () => {
+      this.els.gameOverDialog.close();
+      this.callbacks.onRestartLevel();
+    });
+    document.getElementById('gameover-menu-btn').addEventListener('click', () => {
+      this.els.gameOverDialog.close();
+      this.callbacks.onReturnToMenu();
+    });
+
+    // Victory Dialog
+    document.getElementById('victory-replay-btn').addEventListener('click', () => {
+      this.els.victoryDialog.close();
+      this.callbacks.onStartCampaign();
+    });
+    document.getElementById('victory-menu-btn').addEventListener('click', () => {
+      this.els.victoryDialog.close();
+      this.callbacks.onReturnToMenu();
+    });
+
+    // Settings Inputs
+    this.els.settingSfx.addEventListener('input', () => {
+      this.callbacks.onSettingsChange({ sfxVolume: Number(this.els.settingSfx.value) / 100 });
+    });
+    this.els.settingMusic.addEventListener('input', () => {
+      this.callbacks.onSettingsChange({ musicVolume: Number(this.els.settingMusic.value) / 100 });
+    });
+    this.els.settingMute.addEventListener('change', () => {
+      this.callbacks.onSettingsChange({ muted: this.els.settingMute.checked });
+    });
+    this.els.settingGhost.addEventListener('change', () => {
+      this.callbacks.onSettingsChange({ showGhost: this.els.settingGhost.checked });
+    });
+    this.els.settingReducedMotion.addEventListener('change', () => {
+      this.callbacks.onSettingsChange({ reducedMotion: this.els.settingReducedMotion.checked });
+    });
+    document.getElementById('reset-progress-btn').addEventListener('click', () => {
+      this.callbacks.onResetProgress();
+      this.els.resetFeedback.textContent = 'High scores cleared.';
+    });
+
+    // Keep pause state consistent if user presses Esc on Pause dialog
+    this.els.pauseDialog.addEventListener('cancel', () => {
+      this.callbacks.onResume();
+    });
+  }
+
+  installDialogLightDismissFallback() {
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const outside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e, dialog);
+      });
+      dialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e, dialog)) dialog.close();
+      });
+    }
+  }
+
+  isAnyDialogOpen() {
+    return Boolean(document.querySelector('dialog[open]'));
+  }
+
+  openDialog(dialog) {
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  }
+
+  closeAllDialogs() {
+    for (const d of document.querySelectorAll('dialog[open]')) {
+      d.close();
+    }
+  }
+
+  showMenu(saveData) {
+    this.closeAllDialogs();
+    this.els.menuScreen.hidden = false;
+    this.els.gameScreen.hidden = true;
+    this.renderMenuData(saveData);
+  }
+
+  showGame() {
+    this.els.menuScreen.hidden = true;
+    this.els.gameScreen.hidden = false;
+    this.tutorialDismissed = false;
+  }
+
+  renderMenuData(saveData) {
+    this.els.menuBestScore.textContent = saveData.bestScore.toLocaleString();
+    this.syncAudioUI(saveData.settings);
+
+    const cards = LEVELS.map((lvl) => {
+      const card = document.createElement('article');
+      card.className = 'level-card';
+      card.style.setProperty('--card-accent', lvl.accentColor);
+
+      const top = document.createElement('div');
+      top.className = 'level-card-top';
+
+      const badge = document.createElement('span');
+      badge.className = 'level-badge';
+      badge.textContent = lvl.code;
+
+      const diff = document.createElement('span');
+      diff.className = 'diff-pill';
+      diff.textContent = lvl.difficulty;
+
+      top.append(badge, diff);
+
+      const title = document.createElement('h3');
+      title.textContent = lvl.name;
+
+      const desc = document.createElement('p');
+      desc.className = 'level-card-desc';
+      desc.textContent = lvl.description;
+
+      const meta = document.createElement('div');
+      meta.className = 'level-card-meta';
+      const isDone = saveData.completedLevels.includes(lvl.id);
+      const best = saveData.levelBestScores[lvl.id] ?? 0;
+
+      const statusSpan = document.createElement('span');
+      statusSpan.textContent = isDone ? '✓ Cleared' : `Target: ${lvl.objectives.rows} rows`;
+
+      const bestSpan = document.createElement('span');
+      bestSpan.append('Best: ');
+      const strong = document.createElement('strong');
+      strong.textContent = best.toLocaleString();
+      bestSpan.append(strong);
+      meta.append(statusSpan, bestSpan);
+
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.className = 'btn btn-secondary btn-sm';
+      playBtn.textContent = `Launch ${lvl.code}`;
+      playBtn.addEventListener('click', () => this.callbacks.onSelectLevel(lvl.id));
+
+      card.append(top, title, desc, meta, playBtn);
+      return card;
+    });
+
+    this.els.levelCardsGrid.replaceChildren(...cards);
+  }
+
+  syncAudioUI(settings) {
+    const muted = Boolean(settings.muted);
+    this.els.settingMute.checked = muted;
+    this.els.settingSfx.value = Math.round((settings.sfxVolume ?? 0.75) * 100);
+    this.els.settingMusic.value = Math.round((settings.musicVolume ?? 0.45) * 100);
+    this.els.settingGhost.checked = settings.showGhost !== false;
+    this.els.settingReducedMotion.checked = Boolean(settings.reducedMotion);
+
+    const iconText = muted ? '🔇' : '🔊';
+    this.els.menuMuteBtn.setAttribute('aria-pressed', String(muted));
+    this.els.menuMuteBtn.querySelector('.mute-icon').textContent = iconText;
+    this.els.menuMuteBtn.querySelector('.mute-label').textContent = muted ? 'Muted' : 'Sound On';
+
+    this.els.gameMuteBtn.setAttribute('aria-pressed', String(muted));
+    this.els.gameMuteBtn.querySelector('.mute-icon').textContent = iconText;
+  }
+
+  openLevelIntro(levelConfig) {
+    this.els.introCode.textContent = levelConfig.code;
+    this.els.introTitle.textContent = levelConfig.name;
+    this.els.introSubtitle.textContent = `${levelConfig.subtitle} · ${levelConfig.difficulty}`;
+    this.els.introDesc.textContent = levelConfig.description;
+    this.els.introTip.textContent = levelConfig.introTip;
+
+    const items = levelConfig.features.map((feat) => {
+      const li = document.createElement('li');
+      li.textContent = feat;
+      return li;
+    });
+    this.els.introFeatures.replaceChildren(...items);
+    this.openDialog(this.els.introDialog);
+  }
+
+  openPauseMenu() {
+    this.openDialog(this.els.pauseDialog);
+  }
+
+  openLevelComplete(snapshot, bonus) {
+    this.els.completeSubtitle.textContent = `${snapshot.levelCode}: ${snapshot.levelName} Cleared (+${bonus} Stage Bonus)`;
+    this.renderSummaryTiles(this.els.completeStats, [
+      ['TOTAL SCORE', snapshot.score.toLocaleString()],
+      ['ROWS CLEARED', `${snapshot.rowsCleared} / ${snapshot.targetRows}`],
+      ['MAX COMBO', `${snapshot.maxCombo}x`],
+      ['OBSTACLES BROKEN', String(snapshot.obstaclesDestroyed)],
+    ]);
+    this.openDialog(this.els.completeDialog);
+  }
+
+  openGameOver(snapshot, reason) {
+    this.els.gameOverReason.textContent = reason;
+    this.renderSummaryTiles(this.els.gameOverStats, [
+      ['FINAL SCORE', snapshot.score.toLocaleString()],
+      ['ROWS CLEARED', `${snapshot.rowsCleared} / ${snapshot.targetRows}`],
+      ['MAX COMBO', `${snapshot.maxCombo}x`],
+      ['STAGE', `${snapshot.levelCode} ${snapshot.levelName}`],
+    ]);
+    this.openDialog(this.els.gameOverDialog);
+  }
+
+  openVictory(snapshot, bestScore) {
+    this.renderSummaryTiles(this.els.victoryStats, [
+      ['FINAL SCORE', snapshot.score.toLocaleString()],
+      ['ALL-TIME BEST', bestScore.toLocaleString()],
+      ['ROWS CLEARED', `${snapshot.rowsCleared} / ${snapshot.targetRows}`],
+      ['OBSTACLES SMASHED', String(snapshot.obstaclesDestroyed)],
+    ]);
+    this.openDialog(this.els.victoryDialog);
+  }
+
+  renderSummaryTiles(container, pairs) {
+    const tiles = pairs.map(([label, val]) => {
+      const tile = document.createElement('div');
+      tile.className = 'stat-tile';
+      const s = document.createElement('span');
+      s.textContent = label;
+      const b = document.createElement('strong');
+      b.textContent = val;
+      tile.append(s, b);
+      return tile;
+    });
+    container.replaceChildren(...tiles);
+  }
+
+  showSpecialCallout(specialType) {
+    const info = SPECIAL_DESCRIPTIONS[specialType];
+    if (!info) return;
+    this.els.specialCalloutBadge.textContent = info.badge;
+    this.els.specialCalloutText.textContent = `${info.title}: ${info.short}`;
+    this.els.specialCallout.hidden = false;
+
+    if (this.calloutTimer) clearTimeout(this.calloutTimer);
+    this.calloutTimer = window.setTimeout(() => {
+      this.els.specialCallout.hidden = true;
+    }, 4200);
+  }
+
+  updateHud(snapshot, bestScore) {
+    this.els.hudLevelCode.textContent = snapshot.levelCode;
+    this.els.hudLevelName.textContent = snapshot.levelName;
+    this.els.hudDifficultyPill.textContent = snapshot.difficulty;
+
+    this.els.hudScore.textContent = snapshot.score.toLocaleString();
+    this.els.hudBest.textContent = Math.max(bestScore, snapshot.score).toLocaleString();
+    this.els.hudRows.textContent = `${snapshot.rowsCleared} / ${snapshot.targetRows}`;
+    this.els.hudCombo.textContent = `${snapshot.comboMultiplier.toFixed(1)}x`;
+    this.els.hudSpeed.textContent = `${snapshot.speedFactor.toFixed(1)}x`;
+
+    // Objectives
+    const objRows = [
+      { label: 'Rows Cleared', cur: snapshot.rowsCleared, target: snapshot.targetRows },
+    ];
+    if (snapshot.targetScore > 0) {
+      objRows.push({ label: 'Target Score', cur: snapshot.score, target: snapshot.targetScore });
+    }
+    if (snapshot.targetObstacles > 0) {
+      objRows.push({
+        label: 'Obstacles Broken',
+        cur: snapshot.obstaclesDestroyed,
+        target: snapshot.targetObstacles,
+      });
+    }
+
+    const objNodes = objRows.map((o) => {
+      const pct = Math.min(100, Math.round((o.cur / Math.max(1, o.target)) * 100));
+      const wrap = document.createElement('div');
+      wrap.className = `objective-item${pct >= 100 ? ' is-complete' : ''}`;
+
+      const row = document.createElement('div');
+      row.className = 'objective-row';
+      const lbl = document.createElement('span');
+      lbl.textContent = o.label;
+      const val = document.createElement('strong');
+      val.textContent = `${Math.min(o.cur, o.target).toLocaleString()} / ${o.target.toLocaleString()}`;
+      row.append(lbl, val);
+
+      const track = document.createElement('div');
+      track.className = 'progress-track';
+      const fill = document.createElement('div');
+      fill.className = 'progress-fill';
+      fill.style.inlineSize = `${pct}%`;
+      track.append(fill);
+
+      wrap.append(row, track);
+      return wrap;
+    });
+    this.els.objectivesList.replaceChildren(...objNodes);
+
+    // Timer (Level 2)
+    if (snapshot.remainingMs !== null) {
+      this.els.timerBox.hidden = false;
+      const totalSec = Math.ceil(snapshot.remainingMs / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      this.els.hudTimer.textContent = `${mins}:${secs}`;
+      this.els.hudTimer.classList.toggle('is-low', totalSec <= 20);
+    } else {
+      this.els.timerBox.hidden = true;
+    }
+
+    // Dynamic Status Banner (Surge / Storm Wave / Restricted Zone)
+    const colsLabel = snapshot.restrictedColumns.map((c) => c + 1).join(' & ');
+    const colsNoun = snapshot.restrictedColumns.length === 1 ? 'column' : 'columns';
+    if (snapshot.restrictedPhase === 'warning') {
+      this.els.statusBanner.hidden = false;
+      this.els.statusBannerTitle.textContent = 'ZONE LOCK INCOMING';
+      this.els.statusBannerDesc.textContent = `Clear ${colsNoun} ${colsLabel}!`;
+    } else if (snapshot.restrictedPhase === 'active') {
+      this.els.statusBanner.hidden = false;
+      this.els.statusBannerTitle.textContent = 'RESTRICTED ZONE ACTIVE';
+      this.els.statusBannerDesc.textContent = `Laser lock on ${colsNoun} ${colsLabel}.`;
+    } else if (snapshot.surgeActive) {
+      this.els.statusBanner.hidden = false;
+      this.els.statusBannerTitle.textContent = snapshot.surgeLabel || 'SPEED SURGE';
+      this.els.statusBannerDesc.textContent = 'Drop speed boosted — stay sharp!';
+    } else if (snapshot.stormPhase) {
+      this.els.statusBanner.hidden = false;
+      this.els.statusBannerTitle.textContent = `WAVE: ${snapshot.stormPhase}`;
+      this.els.statusBannerDesc.textContent =
+        snapshot.stormPhase === 'HYPER GALE'
+          ? 'Peak storm drop speed!'
+          : snapshot.stormPhase === 'STORM EYE'
+            ? 'Brief calm window — clear obstacles!'
+            : 'Storm pressure building.';
+    } else {
+      this.els.statusBanner.hidden = true;
+    }
+
+    // Level 1 Tutorial Checklist
+    const showTutorial = snapshot.level === 1 && !this.tutorialDismissed;
+    this.els.tutorialCard.hidden = !showTutorial;
+    if (showTutorial) {
+      for (const li of this.els.tutorialStepsList.querySelectorAll('li[data-step]')) {
+        const key = li.dataset.step;
+        li.classList.toggle('done', Boolean(snapshot.tutorialProgress[key]));
+      }
+    }
+
+    // Next Piece / Special Block Info
+    const inspectType = isSpecialPieceType(snapshot.activeType)
+      ? snapshot.activeType
+      : snapshot.nextType;
+    const style = PIECE_STYLES[snapshot.nextType];
+
+    if (isSpecialPieceType(snapshot.nextType)) {
+      const desc = SPECIAL_DESCRIPTIONS[snapshot.nextType];
+      this.els.nextTypeBadge.textContent = desc.badge;
+      this.els.specialInfoText.textContent = `${desc.title}: ${desc.short}`;
+    } else if (isSpecialPieceType(inspectType)) {
+      const desc = SPECIAL_DESCRIPTIONS[inspectType];
+      this.els.nextTypeBadge.textContent = style?.name ?? 'STANDARD';
+      this.els.specialInfoText.textContent = `Active — ${desc.title}: ${desc.short}`;
+    } else {
+      this.els.nextTypeBadge.textContent = style?.name ?? 'STANDARD';
+      this.els.specialInfoText.textContent =
+        snapshot.activeObstacles > 0
+          ? `${snapshot.activeObstacles} Obstacle Block(s) remain — use Bomb or Lightning to break them!`
+          : 'Align rows cleanly to build Combo multipliers up to 5.0x.';
+    }
+  }
+}

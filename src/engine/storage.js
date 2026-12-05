@@ -1,0 +1,96 @@
+const STORAGE_KEY = 'g0111_falling_blocks_save_v1';
+
+const DEFAULT_SAVE = {
+  bestScore: 0,
+  levelBestScores: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  completedLevels: [],
+  totalRowsCleared: 0,
+  settings: {
+    sfxVolume: 0.75,
+    musicVolume: 0.45,
+    muted: false,
+    showGhost: true,
+    reducedMotion: false,
+  },
+};
+
+function getSafeStorage() {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function loadSaveData() {
+  const storage = getSafeStorage();
+  if (!storage) return structuredClone(DEFAULT_SAVE);
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_SAVE);
+    const parsed = JSON.parse(raw);
+    return {
+      bestScore: Number(parsed.bestScore) || 0,
+      levelBestScores: {
+        ...DEFAULT_SAVE.levelBestScores,
+        ...(parsed.levelBestScores ?? {}),
+      },
+      completedLevels: Array.isArray(parsed.completedLevels)
+        ? parsed.completedLevels.filter((n) => [1, 2, 3, 4].includes(n))
+        : [],
+      totalRowsCleared: Number(parsed.totalRowsCleared) || 0,
+      settings: {
+        ...DEFAULT_SAVE.settings,
+        ...(parsed.settings ?? {}),
+      },
+    };
+  } catch {
+    return structuredClone(DEFAULT_SAVE);
+  }
+}
+
+export function writeSaveData(data) {
+  const storage = getSafeStorage();
+  if (!storage) return false;
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function recordLevelResult({ levelId, score, rowsCleared, completed }) {
+  const save = loadSaveData();
+  if (score > save.bestScore) {
+    save.bestScore = score;
+  }
+  if (score > (save.levelBestScores[levelId] ?? 0)) {
+    save.levelBestScores[levelId] = score;
+  }
+  save.totalRowsCleared += rowsCleared;
+  if (completed && !save.completedLevels.includes(levelId)) {
+    save.completedLevels.push(levelId);
+    save.completedLevels.sort((a, b) => a - b);
+  }
+  writeSaveData(save);
+  return save;
+}
+
+export function updateSettings(partialSettings) {
+  const save = loadSaveData();
+  save.settings = { ...save.settings, ...partialSettings };
+  writeSaveData(save);
+  return save;
+}
+
+export function resetAllProgress() {
+  const current = loadSaveData();
+  const fresh = structuredClone(DEFAULT_SAVE);
+  fresh.settings = current.settings;
+  writeSaveData(fresh);
+  return fresh;
+}

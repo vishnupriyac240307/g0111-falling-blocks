@@ -1,0 +1,434 @@
+import { BUFFER_ROWS } from './engine/constants.js';
+import { GameEngine } from './engine/gameEngine.js';
+import { getLevelConfig } from './engine/levels.js';
+import {
+  loadSaveData,
+  recordLevelResult,
+  resetAllProgress,
+  updateSettings,
+} from './engine/storage.js';
+import { SoundEngine } from './audio/soundEngine.js';
+import { EffectsManager } from './render/particles.js';
+import { CanvasRenderer } from './render/canvasRenderer.js';
+import { InputController } from './input/inputController.js';
+import { UIController } from './ui/uiController.js';
+
+/**
+ * Main entry point for G0111 – Falling Blocks.
+ */
+class GameApp {
+  constructor() {
+    this.saveData = loadSaveData();
+    this.engine = new GameEngine(1);
+    this.sound = new SoundEngine();
+    this.effects = new EffectsManager();
+
+    this.boardCanvas = document.getElementById('board-canvas');
+    this.nextCanvas = document.getElementById('next-canvas');
+    this.bgCanvas = document.getElementById('bg-canvas');
+
+    this.renderer = new CanvasRenderer({
+      boardCanvas: this.boardCanvas,
+      nextCanvas: this.nextCanvas,
+      bgCanvas: this.bgCanvas,
+      effects: this.effects,
+    });
+
+    this.inGameView = false;
+    this.victoryFireworkTimer = 0;
+    this.lastFrameTime = performance.now();
+
+    this.ui = new UIController({
+      onStartCampaign: () => this.prepareLevel(1),
+      onSelectLevel: (levelId) => this.prepareLevel(levelId),
+      onConfirmLaunchLevel: () => this.launchCurrentLevel(),
+      onRestartLevel: () => this.restartCurrentLevel(),
+      onNextLevel: () => this.prepareLevel(Math.min(4, this.engine.level + 1)),
+      onResume: () => this.resumeFromPause(),
+      onReturnToMenu: () => this.returnToMenu(),
+      onToggleMute: () => this.toggleMute(),
+      onOpenHelpDuringGame: () => this.openHelpDuringGame(),
+      onSettingsChange: (partial) => this.applySettings(partial),
+      onResetProgress: () => this.handleResetProgress(),
+    });
+
+    this.input = new InputController({
+      onAction: (action) => this.handleInputAction(action),
+      isGameActive: () => this.inGameView && this.engine.status === 'playing',
+      isModalOpen: () => this.ui.isAnyDialogOpen(),
+      onUnlockAudio: () => this.sound.ensureContext(),
+    });
+
+    const controlBtns = document.querySelectorAll('[data-action]');
+    this.input.attach(controlBtns);
+
+    this.applySettings(this.saveData.settings, false);
+    this.ui.showMenu(this.saveData);
+
+    window.addEventListener('resize', () => this.renderer.resize());
+    requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  applySettings(partial, persist = true) {
+    if (persist) {
+      this.saveData = updateSettings(partial);
+    }
+    const s = this.saveData.settings;
+    this.sound.setSettings(s);
+    this.renderer.setShowGhost(s.showGhost !== false);
+    this.effects.setReducedMotion(Boolean(s.reducedMotion));
+    this.ui.syncAudioUI(s);
+  }
+
+  toggleMute() {
+    this.sound.ensureContext();
+    this.applySettings({ muted: !this.saveData.settings.muted });
+  }
+
+  handleResetProgress() {
+    this.saveData = resetAllProgress();
+    if (!this.inGameView) {
+      this.ui.renderMenuData(this.saveData);
+    }
+  }
+
+  prepareLevel(levelId) {
+    this.sound.ensureContext();
+    this.inGameView = true;
+    this.effects.clear();
+    this.engine.loadLevel(levelId);
+    this.ui.showGame();
+    this.renderer.resize();
+    this.sound.setMusicLevel(levelId);
+    this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
+    this.ui.openLevelIntro(getLevelConfig(levelId));
+  }
+
+  launchCurrentLevel() {
+    this.sound.ensureContext();
+    this.engine.start();
+    this.sound.startMusic(this.engine.level);
+    this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
+  }
+
+  restartCurrentLevel() {
+    this.effects.clear();
+    this.engine.loadLevel(this.engine.level);
+    this.engine.start();
+    this.sound.setMusicLevel(this.engine.level);
+    this.sound.startMusic(this.engine.level);
+    this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
+  }
+
+  resumeFromPause() {
+    if (this.engine.status === 'paused') {
+      this.engine.togglePause();
+    }
+  }
+
+  openHelpDuringGame() {
+    if (this.engine.status === 'playing') {
+      this.engine.togglePause();
+    }
+    this.ui.openDialog(this.ui.els.howToDialog);
+  }
+
+  returnToMenu() {
+    this.inGameView = false;
+    this.sound.stopMusic();
+    this.effects.clear();
+    this.ui.showMenu(this.saveData);
+  }
+
+  handleInputAction(action) {
+    if (action === 'pause') {
+      if (!this.inGameView) return;
+      if (this.engine.status === 'playing') {
+        this.engine.togglePause();
+        this.ui.openPauseMenu();
+      } else if (this.engine.status === 'paused') {
+        this.ui.closeAllDialogs();
+        this.engine.togglePause();
+      }
+      return;
+    }
+
+    if (action === 'restart') {
+      if (this.inGameView && (this.engine.status === 'playing' || this.engine.status === 'paused')) {
+        this.ui.closeAllDialogs();
+        this.restartCurrentLevel();
+      }
+      return;
+    }
+
+    if (this.engine.status !== 'playing') return;
+
+    switch (action) {
+      case 'left':
+        this.engine.moveLeft();
+        break;
+      case 'right':
+        this.engine.moveRight();
+        break;
+      case 'rotate':
+        this.engine.rotateCW();
+        break;
+      case 'softDropStart':
+        this.engine.setSoftDrop(true);
+        break;
+      case 'softDropEnd':
+        this.engine.setSoftDrop(false);
+        break;
+      case 'hardDrop':
+        this.engine.hardDrop();
+        break;
+      default:
+        break;
+    }
+  }
+
+  processEngineEvents() {
+    const cell = this.renderer.cellSize;
+    const events = this.engine.consumeEvents();
+
+    for (const ev of events) {
+      switch (ev.type) {
+        case 'move':
+          this.sound.playMove();
+          break;
+        case 'rotate':
+          this.sound.playRotate();
+          break;
+        case 'land':
+          this.sound.playLand(ev.type === 'heavy');
+          break;
+        case 'heavyLand':
+          this.sound.playLand(true);
+          this.effects.triggerShake(5, 160);
+          if (ev.cells?.[0]) {
+            const c = ev.cells[0];
+            this.effects.spawnPopup(
+              (c.col + 0.5) * cell,
+              (c.row - BUFFER_ROWS) * cell,
+              `+${ev.bonus} HEAVY`,
+              '#ff9500',
+              0.9,
+            );
+          }
+          break;
+        case 'specialSpawned':
+          this.ui.showSpecialCallout(ev.specialType);
+          break;
+        case 'rowsCleared': {
+          this.sound.playRowClear(ev.count);
+          for (const r of ev.rows) {
+            const vy = (r - BUFFER_ROWS) * cell;
+            this.effects.spawnRowSweep(vy, this.renderer.boardWidth, cell, '#00f0ff');
+          }
+          for (const c of ev.clearedCells) {
+            this.effects.spawnCellBurst(
+              (c.col + 0.5) * cell,
+              (c.row - BUFFER_ROWS + 0.5) * cell,
+              c.color,
+              6,
+              150,
+            );
+          }
+          const midRow = ev.rows[Math.floor(ev.rows.length / 2)] - BUFFER_ROWS;
+          const label =
+            ev.count >= 4
+              ? `QUAD +${ev.points}!`
+              : ev.count === 3
+                ? `TRIPLE +${ev.points}!`
+                : ev.count === 2
+                  ? `DOUBLE +${ev.points}!`
+                  : `+${ev.points}`;
+          this.effects.spawnPopup(this.renderer.boardWidth / 2, midRow * cell, label, '#ffe600', ev.count >= 2 ? 1.2 : 1);
+          break;
+        }
+        case 'bombExplode': {
+          this.sound.playBomb();
+          this.effects.triggerShake(10, 320);
+          const bx = (ev.col + 0.5) * cell;
+          const by = (ev.row - BUFFER_ROWS + 0.5) * cell;
+          this.effects.spawnShockwave(bx, by, cell * 3.1, '#ff4d2e');
+          this.effects.spawnCellBurst(bx, by, '#ff7b00', 22, 260);
+          for (const c of ev.clearedCells) {
+            this.effects.spawnCellBurst(
+              (c.col + 0.5) * cell,
+              (c.row - BUFFER_ROWS + 0.5) * cell,
+              c.color,
+              7,
+              190,
+            );
+          }
+          const txt = ev.obstaclesBroken > 0 ? `BOOM! +${ev.points} (${ev.obstaclesBroken} OBS)` : `BOOM! +${ev.points}`;
+          this.effects.spawnPopup(bx, Math.max(24, by - 14), txt, '#ff7b00', 1.15);
+          break;
+        }
+        case 'lightningStrike': {
+          this.sound.playLightning();
+          this.effects.triggerShake(7, 240);
+          const lx = (ev.col + 0.5) * cell;
+          this.effects.spawnLightningBolt(lx, this.renderer.boardHeight, '#00f5ff');
+          for (const c of ev.clearedCells) {
+            this.effects.spawnCellBurst(
+              (c.col + 0.5) * cell,
+              (c.row - BUFFER_ROWS + 0.5) * cell,
+              '#00f5ff',
+              6,
+              180,
+            );
+          }
+          const txt = ev.obstaclesBroken > 0 ? `ZAP! +${ev.points} (${ev.obstaclesBroken} OBS)` : `ZAP! +${ev.points}`;
+          this.effects.spawnPopup(
+            Math.min(Math.max(lx, 65), this.renderer.boardWidth - 65),
+            Math.max(36, (ev.impactRow - BUFFER_ROWS) * cell),
+            txt,
+            '#00f5ff',
+            1.15,
+          );
+          break;
+        }
+        case 'rainbowSurge': {
+          this.sound.playRainbow();
+          const vy = (ev.row - BUFFER_ROWS) * cell;
+          this.effects.spawnRowSweep(vy, this.renderer.boardWidth, cell, '#ffe600');
+          for (const c of ev.clearedCells) {
+            this.effects.spawnCellBurst(
+              (c.col + 0.5) * cell,
+              vy + cell * 0.5,
+              c.bridged ? '#ffffff' : c.color,
+              6,
+              160,
+            );
+          }
+          this.effects.spawnPopup(
+            this.renderer.boardWidth / 2,
+            vy,
+            `PRISM CLEAR +${ev.points}!`,
+            '#ffe600',
+            1.15,
+          );
+          break;
+        }
+        case 'rainbowLock':
+          this.sound.playRainbow();
+          this.effects.spawnPopup(
+            (ev.col + 0.5) * cell,
+            (ev.row - BUFFER_ROWS) * cell,
+            `PRISM +${ev.points}`,
+            '#e879f9',
+            0.95,
+          );
+          break;
+        case 'chainReaction':
+          this.effects.spawnPopup(
+            this.renderer.boardWidth / 2,
+            Math.max(50, (ev.row - BUFFER_ROWS) * cell - 26),
+            `CHAIN REACTION +${ev.bonus}!`,
+            '#ff2a85',
+            1.25,
+          );
+          break;
+        case 'combo':
+          this.sound.playCombo(ev.combo);
+          this.effects.spawnPopup(
+            this.renderer.boardWidth / 2,
+            cell * 3,
+            `COMBO x${ev.multiplier.toFixed(1)}!`,
+            '#00ffaa',
+            1.25,
+          );
+          break;
+        case 'surgeStart':
+        case 'restrictedActive':
+          this.sound.playSurge();
+          break;
+        case 'obstacleBlocked':
+          this.effects.spawnPopup(
+            this.renderer.boardWidth / 2,
+            cell * 4,
+            'OBSTACLE BLOCKING ROW!',
+            '#ff2a85',
+            0.95,
+          );
+          break;
+        case 'levelComplete': {
+          this.sound.playLevelComplete();
+          const snap = this.engine.getHudSnapshot();
+          this.saveData = recordLevelResult({
+            levelId: snap.level,
+            score: snap.score,
+            rowsCleared: snap.rowsCleared,
+            completed: true,
+          });
+          this.ui.openLevelComplete(snap, ev.bonus);
+          break;
+        }
+        case 'victory': {
+          this.sound.playLevelComplete();
+          const snap = this.engine.getHudSnapshot();
+          this.saveData = recordLevelResult({
+            levelId: snap.level,
+            score: snap.score,
+            rowsCleared: snap.rowsCleared,
+            completed: true,
+          });
+          this.victoryFireworkTimer = 0;
+          this.effects.spawnFirework(this.renderer.boardWidth, this.renderer.boardHeight);
+          this.ui.openVictory(snap, this.saveData.bestScore);
+          break;
+        }
+        case 'gameOver': {
+          this.sound.playGameOver();
+          this.sound.stopMusic();
+          const snap = this.engine.getHudSnapshot();
+          this.saveData = recordLevelResult({
+            levelId: snap.level,
+            score: snap.score,
+            rowsCleared: snap.rowsCleared,
+            completed: false,
+          });
+          this.ui.openGameOver(snap, ev.reason);
+          break;
+        }
+        default:
+          break;
+      }
+    }
+  }
+
+  loop(now) {
+    const dtMs = Math.min(now - this.lastFrameTime, 100);
+    this.lastFrameTime = now;
+
+    const reducedMotion = Boolean(this.saveData.settings.reducedMotion);
+    const activeTheme = this.inGameView ? this.engine.levelConfig.theme : 'neon';
+    this.renderer.renderAmbientBackground(dtMs, activeTheme, reducedMotion);
+
+    if (this.inGameView) {
+      this.input.update(dtMs);
+      this.engine.update(dtMs);
+      this.processEngineEvents();
+
+      if (this.engine.status === 'victory') {
+        this.victoryFireworkTimer += dtMs;
+        if (this.victoryFireworkTimer >= 420) {
+          this.victoryFireworkTimer = 0;
+          this.effects.spawnFirework(this.renderer.boardWidth, this.renderer.boardHeight);
+        }
+      }
+
+      this.effects.update(dtMs);
+      this.renderer.renderGame(this.engine, dtMs, reducedMotion);
+      this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
+    }
+
+    requestAnimationFrame((ts) => this.loop(ts));
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  new GameApp();
+});

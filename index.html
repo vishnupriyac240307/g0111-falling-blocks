@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>G0111 – Falling Blocks | Neon 2D Arcade</title>
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+  <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- MAIN MENU SCREEN -->
+  <main id="menu-screen" class="menu-screen">
+    <header class="menu-topbar">
+      <div class="brand-badge">
+        <span class="brand-code">G0111</span>
+        <span class="brand-tag">ARCADE SYSTEM</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="best-pill" aria-label="All-time high score">
+          <span class="pill-label">BEST SCORE</span>
+          <strong id="menu-best-score" class="pill-value">0</strong>
+        </div>
+        <button
+          id="menu-mute-btn"
+          type="button"
+          class="btn btn-icon"
+          aria-pressed="false"
+          aria-label="Toggle sound mute"
+        >
+          <span class="mute-icon" aria-hidden="true">🔊</span>
+          <span class="mute-label">Sound On</span>
+        </button>
+        <button id="menu-settings-btn" type="button" class="btn btn-ghost">Settings</button>
+      </div>
+    </header>
+
+    <section class="hero-panel" aria-labelledby="game-title">
+      <div class="hero-copy">
+        <p class="hero-kicker">2D TACTICAL BLOCK-CLEARING ARCADE</p>
+        <h1 id="game-title" class="game-logo">
+          <span class="logo-code">G0111</span>
+          <span class="logo-sub">FALLING BLOCKS</span>
+        </h1>
+        <p class="hero-desc">
+          Stack, rotate, and detonate neon blocks across four escalating arenas.
+          Chain combos, shatter armored obstacles, and survive the Final Block Storm.
+        </p>
+        <div class="hero-cta-row">
+          <button id="play-btn" type="button" class="btn btn-primary btn-lg">
+            Play Arcade
+          </button>
+          <button id="how-to-play-btn" type="button" class="btn btn-secondary btn-lg">
+            How to Play
+          </button>
+        </div>
+      </div>
+
+      <div class="special-preview-strip" aria-label="Special blocks overview">
+        <div class="mini-chip chip-bomb"><strong>Bomb</strong><span>13-Cell Blast</span></div>
+        <div class="mini-chip chip-lightning"><strong>Lightning</strong><span>Column Zap</span></div>
+        <div class="mini-chip chip-rainbow"><strong>Rainbow</strong><span>3-Gap Prism</span></div>
+        <div class="mini-chip chip-heavy"><strong>Heavy</strong><span>2.2x Speed</span></div>
+        <div class="mini-chip chip-obstacle"><strong>Obstacle</strong><span>Blast Only</span></div>
+      </div>
+    </section>
+
+    <section class="level-select-section" aria-labelledby="level-select-heading">
+      <div class="section-head">
+        <h2 id="level-select-heading">Select Arena Level</h2>
+        <p class="section-hint">All 4 stages feature distinct rules, hazards, and objectives.</p>
+      </div>
+      <div id="level-cards-grid" class="level-cards-grid"></div>
+    </section>
+  </main>
+
+  <!-- GAMEPLAY SCREEN -->
+  <section id="game-screen" class="game-screen" hidden aria-label="Arcade Gameplay Arena">
+    <header class="game-header">
+      <div class="game-header-left">
+        <button id="game-menu-btn" type="button" class="btn btn-ghost btn-sm">Menu</button>
+        <div class="hud-level-title">
+          <span id="hud-level-code" class="level-badge">LVL 01</span>
+          <span id="hud-level-name" class="level-name-text">Block Basics</span>
+          <span id="hud-difficulty-pill" class="diff-pill">Easy</span>
+        </div>
+      </div>
+      <div class="game-header-right">
+        <button
+          id="game-mute-btn"
+          type="button"
+          class="btn btn-icon btn-sm"
+          aria-pressed="false"
+          aria-label="Toggle sound mute"
+        >
+          <span class="mute-icon" aria-hidden="true">🔊</span>
+        </button>
+        <button id="hud-help-btn" type="button" class="btn btn-ghost btn-sm">Guide</button>
+        <button id="hud-restart-btn" type="button" class="btn btn-ghost btn-sm" data-action="restart">Restart</button>
+        <button id="hud-pause-btn" type="button" class="btn btn-secondary btn-sm" data-action="pause">Pause</button>
+      </div>
+    </header>
+
+    <div class="arcade-layout">
+      <!-- LEFT HUD: Objectives, Speed, Combo, Tutorial / Alerts -->
+      <aside class="hud-column hud-left" aria-label="Mission status and objectives">
+        <div class="hud-card">
+          <h2 class="hud-card-title">Mission Objectives</h2>
+          <div id="objectives-list" class="objectives-list"></div>
+          <div id="timer-box" class="timer-box" hidden>
+            <span class="stat-label">TIME REMAINING</span>
+            <strong id="hud-timer" class="timer-value">02:00</strong>
+          </div>
+        </div>
+
+        <div class="hud-card metrics-grid">
+          <div class="metric-item">
+            <span class="stat-label">COMBO</span>
+            <strong id="hud-combo" class="metric-value accent-cyan">1.0x</strong>
+          </div>
+          <div class="metric-item">
+            <span class="stat-label">SPEED</span>
+            <strong id="hud-speed" class="metric-value accent-purple">1.0x</strong>
+          </div>
+        </div>
+
+        <div id="status-banner" class="status-banner" hidden aria-live="polite">
+          <strong id="status-banner-title">SURGE ACTIVE</strong>
+          <span id="status-banner-desc">Drop velocity boosted!</span>
+        </div>
+
+        <div id="tutorial-card" class="hud-card tutorial-card" hidden>
+          <div class="tutorial-head">
+            <h2 class="hud-card-title">Training Checklist</h2>
+            <button id="tutorial-dismiss-btn" type="button" class="btn-link">Hide</button>
+          </div>
+          <ul id="tutorial-steps-list" class="tutorial-steps">
+            <li data-step="moved">Move left/right (<kbd>A</kbd>/<kbd>D</kbd> or arrows)</li>
+            <li data-step="rotated">Rotate piece (<kbd>W</kbd> or <kbd>↑</kbd>)</li>
+            <li data-step="dropped">Hard drop (<kbd>Space</kbd>)</li>
+            <li data-step="clearedRow">Clear a full horizontal row</li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- CENTER: Playfield Canvas -->
+      <div class="board-stage">
+        <div id="board-frame" class="board-frame">
+          <canvas id="board-canvas" class="board-canvas" aria-label="Falling blocks playing field"></canvas>
+          <div id="special-callout" class="special-callout" hidden aria-live="polite">
+            <span id="special-callout-badge" class="callout-badge">SPECIAL</span>
+            <span id="special-callout-text">Bomb Block Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT HUD: Score, Next Preview, Special Block Guide, On-Screen Controls -->
+      <aside class="hud-column hud-right" aria-label="Score, preview, and touch controls">
+        <div class="hud-card score-panel">
+          <div class="score-row">
+            <span class="stat-label">SCORE</span>
+            <strong id="hud-score" class="score-main">0</strong>
+          </div>
+          <div class="score-subrow">
+            <div>
+              <span class="stat-label">BEST</span>
+              <strong id="hud-best" class="score-sub">0</strong>
+            </div>
+            <div>
+              <span class="stat-label">ROWS</span>
+              <strong id="hud-rows" class="score-sub">0 / 6</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-card next-card">
+          <div class="next-head">
+            <h2 class="hud-card-title">Next Block</h2>
+            <span id="next-type-badge" class="next-badge">STANDARD</span>
+          </div>
+          <div class="next-canvas-wrap">
+            <canvas id="next-canvas" class="next-canvas" aria-label="Next falling block preview"></canvas>
+          </div>
+          <p id="special-info-text" class="special-info-text">
+            Clear full horizontal rows to score points and charge combos.
+          </p>
+        </div>
+
+        <div class="hud-card controls-card" aria-label="On-screen arcade controls">
+          <h2 class="hud-card-title">Arcade Controls</h2>
+          <div class="touch-pad">
+            <button type="button" class="pad-btn" data-action="left" aria-label="Move Left">◀</button>
+            <button type="button" class="pad-btn pad-rotate" data-action="rotate" aria-label="Rotate Block">↻</button>
+            <button type="button" class="pad-btn" data-action="right" aria-label="Move Right">▶</button>
+            <button type="button" class="pad-btn" data-action="down" aria-label="Soft Drop">▼</button>
+            <button type="button" class="pad-btn pad-drop" data-action="drop" aria-label="Hard Drop">DROP</button>
+          </div>
+          <p class="key-hint">
+            Keys: <kbd>←</kbd><kbd>→</kbd> Move · <kbd>↑</kbd> Rotate · <kbd>↓</kbd> Fast · <kbd>Space</kbd> Drop · <kbd>P</kbd> Pause
+          </p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- NATIVE MODAL DIALOGS -->
+  <dialog id="level-intro-dialog" class="arcade-dialog" aria-labelledby="intro-title">
+    <div class="dialog-body">
+      <span id="intro-code" class="level-badge">LVL 01</span>
+      <h1 id="intro-title" class="dialog-title">Block Basics</h1>
+      <p id="intro-subtitle" class="dialog-subtitle">Arcade Training Arena</p>
+      <p id="intro-desc" class="dialog-text"></p>
+      <div class="dialog-box">
+        <h2>Objectives &amp; Mechanics</h2>
+        <ul id="intro-features" class="dialog-list"></ul>
+      </div>
+      <p id="intro-tip" class="dialog-tip"></p>
+      <div class="dialog-actions">
+        <button id="intro-back-btn" type="button" class="btn btn-ghost">Back to Menu</button>
+        <button id="intro-start-btn" type="button" class="btn btn-primary" autofocus>Launch Level</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="pause-dialog" class="arcade-dialog" aria-labelledby="pause-title">
+    <div class="dialog-body">
+      <h1 id="pause-title" class="dialog-title">Game Paused</h1>
+      <p class="dialog-subtitle">Take a breather — your grid is locked safely.</p>
+      <div class="dialog-stack-actions">
+        <button id="pause-resume-btn" type="button" class="btn btn-primary" autofocus>Resume</button>
+        <button id="pause-restart-btn" type="button" class="btn btn-secondary">Restart Level</button>
+        <button id="pause-howto-btn" type="button" class="btn btn-ghost">How to Play</button>
+        <button id="pause-settings-btn" type="button" class="btn btn-ghost">Settings</button>
+        <button id="pause-menu-btn" type="button" class="btn btn-danger">Quit to Menu</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="level-complete-dialog" class="arcade-dialog" aria-labelledby="complete-title">
+    <div class="dialog-body">
+      <span class="level-badge badge-success">STAGE CLEARED</span>
+      <h1 id="complete-title" class="dialog-title">Level Complete!</h1>
+      <p id="complete-subtitle" class="dialog-subtitle"></p>
+      <div id="complete-stats" class="stats-summary"></div>
+      <div class="dialog-actions">
+        <button id="complete-replay-btn" type="button" class="btn btn-ghost">Replay</button>
+        <button id="complete-next-btn" type="button" class="btn btn-primary" autofocus>Next Level</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="game-over-dialog" class="arcade-dialog" aria-labelledby="gameover-title">
+    <div class="dialog-body">
+      <span class="level-badge badge-danger">ARENA OVERFLOW</span>
+      <h1 id="gameover-title" class="dialog-title">Game Over</h1>
+      <p id="gameover-reason" class="dialog-subtitle"></p>
+      <div id="gameover-stats" class="stats-summary"></div>
+      <div class="dialog-actions">
+        <button id="gameover-menu-btn" type="button" class="btn btn-ghost">Main Menu</button>
+        <button id="gameover-retry-btn" type="button" class="btn btn-primary" autofocus>Try Again</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="victory-dialog" class="arcade-dialog" aria-labelledby="victory-title">
+    <div class="dialog-body">
+      <span class="level-badge badge-gold">CAMPAIGN COMPLETE</span>
+      <h1 id="victory-title" class="dialog-title">Final Storm Conquered!</h1>
+      <p class="dialog-subtitle">You mastered all four arenas of G0111 – Falling Blocks.</p>
+      <div id="victory-stats" class="stats-summary"></div>
+      <div class="dialog-actions">
+        <button id="victory-menu-btn" type="button" class="btn btn-ghost">Main Menu</button>
+        <button id="victory-replay-btn" type="button" class="btn btn-primary" autofocus>Play Again</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="how-to-play-dialog" class="arcade-dialog dialog-wide" closedby="any" aria-labelledby="howto-title">
+    <div class="dialog-body">
+      <h1 id="howto-title" class="dialog-title">How to Play G0111</h1>
+      <div class="howto-grid">
+        <section class="dialog-box">
+          <h2>Controls</h2>
+          <ul class="dialog-list">
+            <li><kbd>←</kbd> / <kbd>A</kbd> &amp; <kbd>→</kbd> / <kbd>D</kbd> — Move block horizontally</li>
+            <li><kbd>↑</kbd> / <kbd>W</kbd> — Rotate clockwise (with wall-kick)</li>
+            <li><kbd>↓</kbd> / <kbd>S</kbd> — Soft drop (accelerate fall)</li>
+            <li><kbd>Space</kbd> — Hard drop (instant lock)</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> — Pause · <kbd>R</kbd> — Restart</li>
+          </ul>
+        </section>
+        <section class="dialog-box">
+          <h2>Special Blocks</h2>
+          <ul class="dialog-list">
+            <li><strong>Bomb Block:</strong> Blasts a 13-cell radius on impact and shatters Obstacles.</li>
+            <li><strong>Lightning Block:</strong> Zaps its entire vertical column including Obstacles.</li>
+            <li><strong>Rainbow Block:</strong> Bridges up to 3 gaps in its landing row for an instant clear!</li>
+            <li><strong>Heavy Block:</strong> Falls 2.2x faster; lands with +90 control bonus.</li>
+            <li><strong>Obstacle Block:</strong> Immune to normal row clears — break with Bomb or Lightning!</li>
+          </ul>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <form method="dialog">
+          <button type="submit" class="btn btn-primary" autofocus>Got It</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="arcade-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dialog-body">
+      <h1 id="settings-title" class="dialog-title">Arcade Settings</h1>
+      <div class="settings-form">
+        <label class="setting-row" for="setting-sfx-volume">
+          <span>Sound Effects Volume</span>
+          <input id="setting-sfx-volume" type="range" min="0" max="100" value="75">
+        </label>
+        <label class="setting-row" for="setting-music-volume">
+          <span>Music Volume</span>
+          <input id="setting-music-volume" type="range" min="0" max="100" value="45">
+        </label>
+        <label class="setting-toggle" for="setting-mute">
+          <span>Mute All Audio</span>
+          <input id="setting-mute" type="checkbox">
+        </label>
+        <label class="setting-toggle" for="setting-ghost">
+          <span>Show Landing Ghost Preview</span>
+          <input id="setting-ghost" type="checkbox" checked>
+        </label>
+        <label class="setting-toggle" for="setting-reduced-motion">
+          <span>Reduced Visual Effects</span>
+          <input id="setting-reduced-motion" type="checkbox">
+        </label>
+      </div>
+      <div class="settings-danger-zone">
+        <button id="reset-progress-btn" type="button" class="btn btn-danger btn-sm">Reset Saved High Scores</button>
+        <span id="reset-feedback" class="reset-feedback" aria-live="polite"></span>
+      </div>
+      <div class="dialog-actions">
+        <form method="dialog">
+          <button type="submit" class="btn btn-primary" autofocus>Close</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
