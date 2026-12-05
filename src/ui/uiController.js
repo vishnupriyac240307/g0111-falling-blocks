@@ -57,8 +57,8 @@ export class UIController {
       completeStats: document.getElementById('complete-stats'),
 
       gameOverDialog: document.getElementById('game-over-dialog'),
-      gameOverReason: document.getElementById('game-over-reason'),
-      gameOverStats: document.getElementById('game-over-stats'),
+      gameOverReason: document.getElementById('gameover-reason'),
+      gameOverStats: document.getElementById('gameover-stats'),
 
       victoryDialog: document.getElementById('victory-dialog'),
       victoryStats: document.getElementById('victory-stats'),
@@ -95,10 +95,20 @@ export class UIController {
     document.getElementById('game-menu-btn').addEventListener('click', () => {
       this.callbacks.onReturnToMenu();
     });
-    document.getElementById('hud-help-btn').addEventListener('click', () => {
+    document.getElementById('hud-help-btn').addEventListener('click', (e) => {
+      e.currentTarget.blur();
       this.callbacks.onOpenHelpDuringGame();
     });
-    document.getElementById('tutorial-dismiss-btn').addEventListener('click', () => {
+    document.getElementById('hud-restart-btn').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      this.callbacks.onRestartLevel();
+    });
+    document.getElementById('hud-pause-btn').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      this.callbacks.onTogglePause();
+    });
+    document.getElementById('tutorial-dismiss-btn').addEventListener('click', (e) => {
+      e.currentTarget.blur();
       this.tutorialDismissed = true;
       this.els.tutorialCard.hidden = true;
     });
@@ -189,6 +199,23 @@ export class UIController {
     this.els.pauseDialog.addEventListener('cancel', () => {
       this.callbacks.onResume();
     });
+
+    // When closing Guide/Settings during a paused game without Pause menu open, restore Pause menu or resume cleanly
+    const onSubDialogClose = () => {
+      this.callbacks.onSubDialogClosed?.();
+    };
+    this.els.howToDialog.addEventListener('close', onSubDialogClose);
+    this.els.settingsDialog.addEventListener('close', onSubDialogClose);
+
+    // Prevent accidental Esc dismissal of terminal/intro stage dialogs
+    for (const lockedDialog of [
+      this.els.introDialog,
+      this.els.completeDialog,
+      this.els.gameOverDialog,
+      this.els.victoryDialog,
+    ]) {
+      lockedDialog.addEventListener('cancel', (e) => e.preventDefault());
+    }
   }
 
   installDialogLightDismissFallback() {

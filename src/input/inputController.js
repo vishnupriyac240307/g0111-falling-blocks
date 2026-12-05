@@ -105,6 +105,11 @@ export class InputController {
     // Pause / Escape handling
     if (key === 'p' || key === 'escape') {
       if (e.repeat) return;
+      if (key === 'p' && document.getElementById('pause-dialog')?.open) {
+        e.preventDefault();
+        this.onAction('pause');
+        return;
+      }
       if (this.isModalOpen()) return; // Native <dialog> handles Escape when open
       if (this.isGameActive() || key === 'p') {
         e.preventDefault();
@@ -113,14 +118,14 @@ export class InputController {
       return;
     }
 
-    if (this.isModalOpen() || !this.isGameActive()) return;
-
-    if (key === 'r') {
+    if (key === 'r' && !this.isModalOpen()) {
       if (e.repeat) return;
       e.preventDefault();
       this.onAction('restart');
       return;
     }
+
+    if (this.isModalOpen() || !this.isGameActive()) return;
 
     if (key === 'arrowleft' || key === 'a') {
       e.preventDefault();

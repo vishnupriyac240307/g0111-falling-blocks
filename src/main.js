@@ -44,10 +44,12 @@ class GameApp {
       onConfirmLaunchLevel: () => this.launchCurrentLevel(),
       onRestartLevel: () => this.restartCurrentLevel(),
       onNextLevel: () => this.prepareLevel(Math.min(4, this.engine.level + 1)),
+      onTogglePause: () => this.handleInputAction('pause'),
       onResume: () => this.resumeFromPause(),
       onReturnToMenu: () => this.returnToMenu(),
       onToggleMute: () => this.toggleMute(),
       onOpenHelpDuringGame: () => this.openHelpDuringGame(),
+      onSubDialogClosed: () => this.handleSubDialogClosed(),
       onSettingsChange: (partial) => this.applySettings(partial),
       onResetProgress: () => this.handleResetProgress(),
     });
@@ -127,10 +129,21 @@ class GameApp {
   }
 
   openHelpDuringGame() {
+    this.pausedForSubDialog = false;
     if (this.engine.status === 'playing') {
       this.engine.togglePause();
+      this.pausedForSubDialog = true;
     }
     this.ui.openDialog(this.ui.els.howToDialog);
+  }
+
+  handleSubDialogClosed() {
+    if (this.pausedForSubDialog) {
+      this.pausedForSubDialog = false;
+      if (this.inGameView && this.engine.status === 'paused' && !this.ui.els.pauseDialog.open) {
+        this.engine.togglePause();
+      }
+    }
   }
 
   returnToMenu() {
@@ -149,12 +162,14 @@ class GameApp {
       } else if (this.engine.status === 'paused') {
         this.ui.closeAllDialogs();
         this.engine.togglePause();
+      } else if (this.engine.status === 'game_over') {
+        this.ui.openGameOver(this.engine.getHudSnapshot(), this.engine.gameOverReason || 'Arena Overflow');
       }
       return;
     }
 
     if (action === 'restart') {
-      if (this.inGameView && (this.engine.status === 'playing' || this.engine.status === 'paused')) {
+      if (this.inGameView) {
         this.ui.closeAllDialogs();
         this.restartCurrentLevel();
       }

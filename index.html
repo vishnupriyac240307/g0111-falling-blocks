@@ -96,8 +96,8 @@
           <span class="mute-icon" aria-hidden="true">🔊</span>
         </button>
         <button id="hud-help-btn" type="button" class="btn btn-ghost btn-sm">Guide</button>
-        <button id="hud-restart-btn" type="button" class="btn btn-ghost btn-sm" data-action="restart">Restart</button>
-        <button id="hud-pause-btn" type="button" class="btn btn-secondary btn-sm" data-action="pause">Pause</button>
+        <button id="hud-restart-btn" type="button" class="btn btn-ghost btn-sm">Restart</button>
+        <button id="hud-pause-btn" type="button" class="btn btn-secondary btn-sm">Pause</button>
       </div>
     </header>
 
@@ -204,7 +204,7 @@
   </section>
 
   <!-- NATIVE MODAL DIALOGS -->
-  <dialog id="level-intro-dialog" class="arcade-dialog" aria-labelledby="intro-title">
+  <dialog id="level-intro-dialog" class="arcade-dialog" closedby="none" aria-labelledby="intro-title">
     <div class="dialog-body">
       <span id="intro-code" class="level-badge">LVL 01</span>
       <h1 id="intro-title" class="dialog-title">Block Basics</h1>
@@ -236,7 +236,7 @@
     </div>
   </dialog>
 
-  <dialog id="level-complete-dialog" class="arcade-dialog" aria-labelledby="complete-title">
+  <dialog id="level-complete-dialog" class="arcade-dialog" closedby="none" aria-labelledby="complete-title">
     <div class="dialog-body">
       <span class="level-badge badge-success">STAGE CLEARED</span>
       <h1 id="complete-title" class="dialog-title">Level Complete!</h1>
@@ -249,7 +249,7 @@
     </div>
   </dialog>
 
-  <dialog id="game-over-dialog" class="arcade-dialog" aria-labelledby="gameover-title">
+  <dialog id="game-over-dialog" class="arcade-dialog" closedby="none" aria-labelledby="gameover-title">
     <div class="dialog-body">
       <span class="level-badge badge-danger">ARENA OVERFLOW</span>
       <h1 id="gameover-title" class="dialog-title">Game Over</h1>
@@ -262,7 +262,7 @@
     </div>
   </dialog>
 
-  <dialog id="victory-dialog" class="arcade-dialog" aria-labelledby="victory-title">
+  <dialog id="victory-dialog" class="arcade-dialog" closedby="none" aria-labelledby="victory-title">
     <div class="dialog-body">
       <span class="level-badge badge-gold">CAMPAIGN COMPLETE</span>
       <h1 id="victory-title" class="dialog-title">Final Storm Conquered!</h1>

@@ -220,14 +220,9 @@ export class GameEngine {
     };
 
     if (!this.isValidPosition(piece.matrix, piece.x, piece.y, false)) {
-      // Try one row higher in buffer before calling top-out
-      if (this.isValidPosition(piece.matrix, piece.x, spawnY - 1, false)) {
-        piece.y = spawnY - 1;
-      } else {
-        this.activePiece = null;
-        this.triggerGameOver('Stack reached the top boundary!');
-        return false;
-      }
+      this.activePiece = null;
+      this.triggerGameOver('Stack reached the top boundary!');
+      return false;
     }
 
     this.activePiece = piece;
