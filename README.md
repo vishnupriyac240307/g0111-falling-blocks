@@ -4,7 +4,7 @@ A polished 2D neon arcade falling-block puzzle game built with HTML5, CSS3, Java
 
 ## Features
 
-- **4 Distinct Playable Arenas** with escalating rules, hazards, visual themes, and win conditions.
+- **10 Distinct Playable Arenas** with escalating rules, hazards, visual themes, and win conditions.
 - **5 Tactical Special Blocks** (Bomb, Lightning, Rainbow, Heavy, and Armored Obstacle) with unique mechanics, particle effects, and screen-shake feedback.
 - **Responsive Dual Input**: Keyboard with smooth DAS/ARR horizontal repeat and anti-repeat rotation/hard-drop guards, plus clickable/touch on-screen arcade controls.
 - **Synthesized Web Audio**: Zero-dependency procedural SFX for every action plus adaptive synthwave background music with mute and volume controls.
@@ -17,9 +17,15 @@ A polished 2D neon arcade falling-block puzzle game built with HTML5, CSS3, Java
 | Level | Title | Difficulty | Mechanics & Challenge | Victory Objectives |
 | :--- | :--- | :--- | :--- | :--- |
 | **LVL 01** | **Block Basics** | Easy | Clean training arena, slow drop speed, standard 7 tetrominoes, interactive training checklist. | Clear **6 rows** |
-| **LVL 02** | **Speed Surge** | Medium | Neon horizon arena, progressive speed scaling, periodic Neon Surges, combo multipliers (up to 5x), introduces Bomb/Lightning/Rainbow/Heavy blocks, 120s timer. | Clear **10 rows** & score **2,500+** before time expires |
-| **LVL 03** | **Chaos Grid** | Hard | High-pressure digital arena, **6 armored Obstacle Blocks**, periodic **Laser Restricted Zones**, Chaos Overdrive speed surges. | Clear **12 rows**, break **6 Obstacles**, & score **5,500+** |
-| **LVL 04** | **Final Block Storm** | Expert | Apex plasma arena, **dynamic Storm Waves** (Storm Front / Hyper Gale / Storm Eye), complex pentomino shapes (`U`, `PLUS`), dual Obstacle bunkers (10 total), Special Chain Reactions. | Clear **16 rows**, break **8+ Obstacles**, & score **10,000+** |
+| **LVL 02** | **Combo Ignition** | Easy | Introduces Bomb & Rainbow blocks plus consecutive row-clear Combo multipliers. | Clear **8 rows** & score **1,400+** |
+| **LVL 03** | **Speed Surge** | Medium | Neon horizon arena, progressive speed scaling, Neon Surges, full special arsenal, 120s timer. | Clear **10 rows** & score **2,500+** before time expires |
+| **LVL 04** | **Armored Breach** | Medium | Reactor bay with **4 armored Obstacle Blocks** and Bomb/Lightning demolition cadence. | Clear **10 rows**, break **4 Obstacles**, & score **3,600+** |
+| **LVL 05** | **Chaos Grid** | Hard | High-pressure digital arena, **6 Obstacle Blocks**, periodic **Laser Restricted Zones**, Chaos Overdrive surges. | Clear **12 rows**, break **6 Obstacles**, & score **5,500+** |
+| **LVL 06** | **Heavy Gravity** | Hard | High-G sector with elevated **2.2x Heavy Blocks**, Gravity Spike surges, **4 Obstacles**, 135s timer. | Clear **13 rows**, break **4 Obstacles**, & score **6,500+** |
+| **LVL 07** | **Prism Nexus** | Hard | Spectrum chamber with **8 staggered Obstacles** and boosted Rainbow/Bomb **+400 Chain Reactions**. | Clear **14 rows**, break **6 Obstacles**, & score **7,800+** |
+| **LVL 08** | **Laser Fortress** | Expert | Twin-wall **8 Obstacle** fortress, frequent dual-column Laser Lockouts, Fortress Surges. | Clear **15 rows**, break **7 Obstacles**, & score **9,000+** |
+| **LVL 09** | **Cyber Vortex** | Expert | Unlocks complex pentominoes (`U`, `PLUS`), cycling Storm Waves, **9 Obstacles**, 150s timer. | Clear **16 rows**, break **8 Obstacles**, & score **10,500+** |
+| **LVL 10** | **Final Block Storm** | Master | Apex plasma arena, **Storm Waves** (up to 1.85x), complex shapes, dual Obstacle bunkers (10 total), laser lockouts. | Clear **18 rows**, break **8+ Obstacles**, & score **12,500+** |
 
 ---
 

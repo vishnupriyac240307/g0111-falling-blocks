@@ -219,8 +219,11 @@ export class SoundEngine {
     this.musicRunning = true;
     this.musicStep = 0;
 
-    const tempoMsByLevel = { 1: 240, 2: 195, 3: 175, 4: 155 };
-    const stepMs = tempoMsByLevel[level] ?? 200;
+    const tempoMsByLevel = {
+      1: 245, 2: 225, 3: 205, 4: 195, 5: 185,
+      6: 175, 7: 170, 8: 162, 9: 155, 10: 145,
+    };
+    const stepMs = tempoMsByLevel[level] ?? 190;
 
     const tick = () => {
       if (!this.musicRunning) return;
@@ -245,21 +248,22 @@ export class SoundEngine {
 
   scheduleMusicStep() {
     if (!this.ctx || this.muted || this.musicVolume <= 0.01) return;
-    const bassPatterns = {
-      1: [110, 110, 146.83, 130.81, 98, 98, 130.81, 123.47],
-      2: [110, 220, 130.81, 196, 146.83, 220, 164.81, 146.83],
-      3: [98, 196, 116.54, 174.61, 130.81, 196, 146.83, 116.54],
-      4: [82.41, 164.81, 110, 196, 98, 196, 123.47, 220],
-    };
-    const arpScales = {
-      1: [440, 523.25, 659.25, 783.99],
-      2: [440, 523.25, 659.25, 880],
-      3: [392, 466.16, 587.33, 783.99],
-      4: [329.63, 440, 523.25, 659.25, 783.99],
-    };
+    const bassPatterns = [
+      [110, 110, 146.83, 130.81, 98, 98, 130.81, 123.47],
+      [110, 220, 130.81, 196, 146.83, 220, 164.81, 146.83],
+      [98, 196, 116.54, 174.61, 130.81, 196, 146.83, 116.54],
+      [82.41, 164.81, 110, 196, 98, 196, 123.47, 220],
+    ];
+    const arpScales = [
+      [440, 523.25, 659.25, 783.99],
+      [440, 523.25, 659.25, 880],
+      [392, 466.16, 587.33, 783.99],
+      [329.63, 440, 523.25, 659.25, 783.99],
+    ];
 
-    const bass = bassPatterns[this.currentLevel] ?? bassPatterns[1];
-    const arp = arpScales[this.currentLevel] ?? arpScales[1];
+    const tier = Math.min(3, Math.floor((this.currentLevel - 1) / 3));
+    const bass = bassPatterns[tier] ?? bassPatterns[0];
+    const arp = arpScales[tier] ?? arpScales[0];
     const step = this.musicStep % 16;
 
     // Bass pulse

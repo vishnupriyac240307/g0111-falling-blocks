@@ -9,7 +9,7 @@ import {
   TOTAL_ROWS,
   VISIBLE_ROWS,
 } from './constants.js';
-import { getLevelConfig } from './levels.js';
+import { getLevelConfig, MAX_LEVEL } from './levels.js';
 import {
   getMatrixForRotation,
   getWallKicks,
@@ -715,7 +715,7 @@ export class GameEngine {
 
     if (rowsOk && scoreOk && obstaclesOk) {
       this.score += this.levelConfig.completionBonus;
-      if (this.level === 4) {
+      if (this.level === MAX_LEVEL) {
         this.status = 'victory';
         this.emit('victory', {
           level: this.level,

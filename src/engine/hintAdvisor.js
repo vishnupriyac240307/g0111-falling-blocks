@@ -22,58 +22,51 @@ function getObstacleColumns(grid) {
 }
 
 function buildStageClue(engine) {
-  const lvl = engine.level;
-  const obj = engine.levelConfig.objectives;
+  const cfg = engine.levelConfig;
+  const obj = cfg.objectives;
   const rowsLeft = Math.max(0, obj.rows - engine.rowsCleared);
   const scoreLeft = Math.max(0, obj.score - engine.score);
   const obsLeft = Math.max(0, obj.obstacles - engine.obstaclesDestroyed);
   const obsCols = getObstacleColumns(engine.grid);
 
-  if (lvl === 1) {
-    if (engine.getDangerLevel() >= 1) {
-      return 'Danger near top! Prioritize clearing the highest single rows instead of waiting for multi-row combos.';
-    }
-    return rowsLeft <= 2
-      ? `Only ${rowsLeft} row(s) left! Fill the cleanest near-complete row to finish Stage 1.`
-      : engine.levelConfig.stageClue;
+  if (engine.getDangerLevel() >= 2) {
+    return 'Critical stack height! Clear the highest near-full rows or detonate a Bomb immediately.';
   }
 
-  if (lvl === 2) {
-    if (engine.remainingMs !== null && engine.remainingMs < 35000 && scoreLeft > 0) {
-      return `Under 35s left and ${scoreLeft.toLocaleString()} pts needed — chase back-to-back clears for Combo multipliers and Rainbow surges!`;
-    }
-    if (engine.combo >= 2) {
-      return `Combo x${engine.getComboMultiplier().toFixed(1)} active! Keep clearing rows consecutively to hit the ${obj.score.toLocaleString()} pt target fast.`;
-    }
-    return engine.levelConfig.stageClue;
+  if (engine.restrictedState.phase !== 'idle') {
+    const colsHuman = engine.restrictedState.columns.map((c) => c + 1).join(' & ');
+    return `Columns ${colsHuman} are laser-restricted — route pieces into open lanes until the barrier drops.`;
   }
 
-  if (lvl === 3) {
-    if (engine.restrictedState.phase !== 'idle') {
-      const colsHuman = engine.restrictedState.columns.map((c) => c + 1).join(' & ');
-      return `Columns ${colsHuman} are laser-restricted — route pieces cleanly into the open center/opposite lanes until the barrier drops.`;
-    }
-    if (obsLeft > 0 && obsCols.length > 0) {
+  if (cfg.stormWaves) {
+    const phase = engine.stormState.phaseName;
+    if ((phase === 'STORM EYE' || phase === 'CALM CORE') && obsLeft > 0) {
       const colList = obsCols.map((c) => c + 1).join(', ');
-      return `${obsLeft} Obstacle(s) left to break (Columns ${colList}). Aim Bombs/Lightning there — rows with Obstacles cannot clear normally!`;
+      return `${phase} calm window active! Target remaining Obstacles in Columns ${colList} (${obsLeft} left to break).`;
     }
-    return `Obstacles cleared! Focus on ${rowsLeft} more row(s) and ${scoreLeft.toLocaleString()} pts using clean multi-row clears.`;
+    if (phase === 'HYPER GALE') {
+      return 'HYPER GALE speed active — use Space hard-drops on clean flat columns and avoid risky overhangs!';
+    }
   }
 
-  // Level 4 – Final Block Storm
-  const leftBunker = obsCols.filter((c) => c <= 4).length;
-  const rightBunker = obsCols.filter((c) => c >= 5).length;
-  if (engine.stormState.phaseName === 'STORM EYE' && obsLeft > 0) {
-    return `STORM EYE calm window active! Take your time aligning Bomb/Lightning onto the remaining bunkers (Left cols: ${leftBunker}, Right cols: ${rightBunker}).`;
-  }
-  if (engine.stormState.phaseName === 'HYPER GALE') {
-    return 'HYPER GALE active (1.75x speed) — use Space hard-drops on clean flat columns and avoid risky edge overhangs!';
-  }
   if (obsLeft > 0 && obsCols.length > 0) {
     const colList = obsCols.map((c) => c + 1).join(', ');
-    return `Storm Target: break ${obsLeft} more Obstacle(s) in Cols ${colList} (${rowsLeft} rows & ${scoreLeft.toLocaleString()} pts needed).`;
+    return `${obsLeft} Obstacle(s) left to break (Columns ${colList}). Aim Bombs/Lightning there — rows with Obstacles cannot clear normally!`;
   }
-  return `Obstacle quota met! Finish ${rowsLeft} row(s) and ${scoreLeft.toLocaleString()} pts — detonate Bombs near Rainbow cells for +400 Chain Reactions!`;
+
+  if (engine.remainingMs !== null && engine.remainingMs < 35000 && scoreLeft > 0) {
+    return `Under 35s left and ${scoreLeft.toLocaleString()} pts needed — chase consecutive row clears and Rainbow surges!`;
+  }
+
+  if (engine.combo >= 2 && scoreLeft > 0) {
+    return `Combo x${engine.getComboMultiplier().toFixed(1)} active! Keep clearing rows back-to-back to close the remaining ${scoreLeft.toLocaleString()} pts.`;
+  }
+
+  if (rowsLeft <= 2 && scoreLeft <= 0 && obsLeft <= 0) {
+    return `Almost there — only ${rowsLeft} row(s) left to clear ${cfg.code}: ${cfg.name}!`;
+  }
+
+  return cfg.stageClue || cfg.introTip;
 }
 
 function adviseBomb(engine, piece) {

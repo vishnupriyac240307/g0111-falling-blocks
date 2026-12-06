@@ -10,6 +10,7 @@ import {
 } from '../src/engine/constants.js';
 import { GameEngine } from '../src/engine/gameEngine.js';
 import { computeStageHint } from '../src/engine/hintAdvisor.js';
+import { LEVELS, MAX_LEVEL } from '../src/engine/levels.js';
 import { getMatrixForRotation } from '../src/engine/pieces.js';
 
 function fillCell(engine, row, col, type = 'I', extra = {}) {
@@ -96,7 +97,7 @@ test('Single and multi-row clearing awards accurate points and combos', () => {
 });
 
 test('Obstacle blocks prevent normal row clearing until destroyed by Bomb or Lightning', () => {
-  const engine = new GameEngine(3);
+  const engine = new GameEngine(5);
   engine.start();
 
   // Clear initial grid and set up a row with 9 normal cells + 1 obstacle
@@ -120,7 +121,7 @@ test('Obstacle blocks prevent normal row clearing until destroyed by Bomb or Lig
 });
 
 test('Bomb block blasts 13-cell radius, destroys obstacles, and triggers Chain Reaction with Rainbow', () => {
-  const engine = new GameEngine(4);
+  const engine = new GameEngine(10);
   engine.start();
   engine.grid = engine.grid.map((row) => row.map(() => null));
 
@@ -170,8 +171,8 @@ test('Heavy block falls 2.2x faster than standard block', () => {
   assert.ok(heavyInterval < stdInterval * 0.55, 'Heavy piece drops significantly faster');
 });
 
-test('Restricted placement zones block horizontal entry when active in Level 3', () => {
-  const engine = new GameEngine(3);
+test('Restricted placement zones block horizontal entry when active in Level 5', () => {
+  const engine = new GameEngine(5);
   engine.start();
 
   engine.restrictedState = {
@@ -201,8 +202,8 @@ test('Overflow detection triggers gameOver when stack reaches top boundary', () 
   assert.equal(engine.status, 'game_over');
 });
 
-test('Level 2 timer expiration triggers gameOver', () => {
-  const engine = new GameEngine(2);
+test('Timed level expiration triggers gameOver on Level 3', () => {
+  const engine = new GameEngine(3);
   engine.start();
   for (let i = 0; i < 1210; i += 1) {
     engine.update(100);
@@ -211,78 +212,54 @@ test('Level 2 timer expiration triggers gameOver', () => {
   assert.equal(engine.status, 'game_over');
 });
 
-test('All four levels can be completed to level_complete and final victory', () => {
-  // Level 1: 6 rows
-  const e1 = new GameEngine(1);
-  e1.start();
-  for (let i = 0; i < 6; i += 1) {
-    const row = TOTAL_ROWS - 1;
-    for (let c = 0; c < COLS - 1; c += 1) fillCell(e1, row, c, 'I');
-    e1.activePiece = makeTestPiece(SPECIAL_TYPES.RAINBOW, COLS - 1, BUFFER_ROWS);
-    e1.hardDrop();
-    if (e1.status === 'level_complete') break;
-  }
-  assert.equal(e1.status, 'level_complete');
+test('All ten levels can be completed to level_complete (1-9) and final victory (10)', () => {
+  assert.equal(LEVELS.length, 10);
+  assert.equal(MAX_LEVEL, 10);
 
-  // Level 2: 10 rows + 2500 score within 120s
-  const e2 = new GameEngine(2);
-  e2.start();
-  for (let i = 0; i < 10; i += 1) {
-    const row = TOTAL_ROWS - 1;
-    for (let c = 0; c < COLS - 1; c += 1) fillCell(e2, row, c, 'T');
-    e2.activePiece = makeTestPiece(SPECIAL_TYPES.RAINBOW, COLS - 1, BUFFER_ROWS);
-    e2.hardDrop();
-    if (e2.status === 'level_complete') break;
-  }
-  assert.equal(e2.status, 'level_complete');
-  assert.ok(e2.score >= 2500);
+  for (const cfg of LEVELS) {
+    const engine = new GameEngine(cfg.id);
+    engine.start();
 
-  // Level 3: 12 rows + 6 obstacles + 5500 score
-  const e3 = new GameEngine(3);
-  e3.start();
-  // Zap all obstacle columns with Lightning first
-  for (const col of [1, 2, 4, 5, 7, 8]) {
-    e3.activePiece = makeTestPiece(SPECIAL_TYPES.LIGHTNING, col, BUFFER_ROWS);
-    e3.hardDrop();
-  }
-  assert.equal(e3.obstaclesDestroyed, 6);
-  for (let i = 0; i < 12; i += 1) {
-    const row = TOTAL_ROWS - 1;
-    for (let c = 0; c < COLS - 1; c += 1) fillCell(e3, row, c, 'L');
-    e3.activePiece = makeTestPiece(SPECIAL_TYPES.RAINBOW, COLS - 1, BUFFER_ROWS);
-    e3.hardDrop();
-    if (e3.status === 'level_complete') break;
-  }
-  assert.equal(e3.status, 'level_complete');
-  assert.ok(e3.score >= 5500);
+    // Clear all initial obstacles if the level has them
+    if (cfg.initialObstacles.length > 0) {
+      const uniqueCols = [...new Set(cfg.initialObstacles.map((o) => o.col))];
+      for (const col of uniqueCols) {
+        engine.activePiece = makeTestPiece(SPECIAL_TYPES.LIGHTNING, col, BUFFER_ROWS);
+        engine.hardDrop();
+      }
+      assert.ok(
+        engine.obstaclesDestroyed >= cfg.objectives.obstacles,
+        `Level ${cfg.id} obstacle target met`,
+      );
+    }
 
-  // Level 4: 16 rows + 8 obstacles + 10000 score -> victory
-  const e4 = new GameEngine(4);
-  e4.start();
-  for (const col of [1, 2, 3, 6, 7, 8]) {
-    e4.activePiece = makeTestPiece(SPECIAL_TYPES.LIGHTNING, col, BUFFER_ROWS);
-    e4.hardDrop();
+    // Complete rows + score objectives cleanly
+    const maxLoops = cfg.objectives.rows + 25;
+    for (let i = 0; i < maxLoops; i += 1) {
+      if (engine.status === 'level_complete' || engine.status === 'victory') break;
+      const row = TOTAL_ROWS - 1;
+      for (let c = 0; c < COLS - 1; c += 1) {
+        fillCell(engine, row, c, 'I');
+      }
+      engine.activePiece = makeTestPiece(SPECIAL_TYPES.RAINBOW, COLS - 1, BUFFER_ROWS);
+      engine.hardDrop();
+    }
+
+    const expectedStatus = cfg.id === MAX_LEVEL ? 'victory' : 'level_complete';
+    assert.equal(engine.status, expectedStatus, `Level ${cfg.id} reaches ${expectedStatus}`);
+    assert.ok(engine.rowsCleared >= cfg.objectives.rows, `Level ${cfg.id} rows met`);
+    assert.ok(engine.score >= cfg.objectives.score, `Level ${cfg.id} score met`);
   }
-  assert.ok(e4.obstaclesDestroyed >= 8);
-  for (let i = 0; i < 20; i += 1) {
-    const row = TOTAL_ROWS - 1;
-    for (let c = 0; c < COLS - 1; c += 1) fillCell(e4, row, c, 'U');
-    e4.activePiece = makeTestPiece(SPECIAL_TYPES.RAINBOW, COLS - 1, BUFFER_ROWS);
-    e4.hardDrop();
-    if (e4.status === 'victory') break;
-  }
-  assert.equal(e4.status, 'victory');
-  assert.ok(e4.score >= 10000);
 });
 
 test('Restart resets grid, score, combo, and restores initial obstacles cleanly', () => {
-  const engine = new GameEngine(3);
+  const engine = new GameEngine(5);
   engine.start();
   engine.score = 4200;
   engine.rowsCleared = 5;
   engine.combo = 3;
 
-  engine.loadLevel(3);
+  engine.loadLevel(5);
   engine.start();
 
   assert.equal(engine.score, 0);
@@ -292,7 +269,7 @@ test('Restart resets grid, score, combo, and restores initial obstacles cleanly'
   assert.equal(engine.status, 'playing');
 });
 
-test('Hint advisor detects row clears, obstacle targets, and leaves grid unmodified', () => {
+test('Hint advisor detects row clears, obstacle targets, and leaves grid unmodified across levels', () => {
   // 1. Standard piece row-clear clue
   const e1 = new GameEngine(1);
   e1.start();
@@ -308,18 +285,18 @@ test('Hint advisor detects row clears, obstacle targets, and leaves grid unmodif
   assert.equal(stdHint.target.col, COLS - 2);
   assert.equal(JSON.stringify(e1.grid), gridBefore, 'Hint computation must not mutate grid');
 
-  // 2. Bomb targets column with obstacles in Level 3
-  const e3 = new GameEngine(3);
-  e3.start();
-  e3.activePiece = makeTestPiece(SPECIAL_TYPES.BOMB, 0, BUFFER_ROWS);
-  const bombHint = computeStageHint(e3);
+  // 2. Bomb targets column with obstacles in Level 5 (Chaos Grid)
+  const e5 = new GameEngine(5);
+  e5.start();
+  e5.activePiece = makeTestPiece(SPECIAL_TYPES.BOMB, 0, BUFFER_ROWS);
+  const bombHint = computeStageHint(e5);
   assert.equal(bombHint.headline, 'OBSTACLE BLAST TARGET');
   assert.equal(bombHint.target.kind, 'blast');
-  assert.ok(bombHint.stageClue.includes('Obstacle'), 'Level 3 clue guides toward obstacle removal');
+  assert.ok(bombHint.stageClue.includes('Obstacle'), 'Level 5 clue guides toward obstacle removal');
 
   // 3. Lightning targets column containing an obstacle
-  e3.activePiece = makeTestPiece(SPECIAL_TYPES.LIGHTNING, 0, BUFFER_ROWS);
-  const boltHint = computeStageHint(e3);
+  e5.activePiece = makeTestPiece(SPECIAL_TYPES.LIGHTNING, 0, BUFFER_ROWS);
+  const boltHint = computeStageHint(e5);
   assert.equal(boltHint.headline, 'LIGHTNING BREAKER');
   assert.equal(boltHint.target.kind, 'column');
   assert.ok([1, 2, 4, 5, 7, 8].includes(boltHint.target.col));
@@ -336,7 +313,15 @@ test('Hint advisor detects row clears, obstacle targets, and leaves grid unmodif
   assert.equal(rainbowHint.headline, 'PRISM CLEAR READY');
   assert.ok([3, 4].includes(rainbowHint.target.col));
 
-  // 5. Engine events preserve event type ('rotate', 'hardDrop', 'land')
+  // 5. All 10 levels return valid hints without errors
+  for (const cfg of LEVELS) {
+    const eng = new GameEngine(cfg.id);
+    eng.start();
+    const h = computeStageHint(eng);
+    assert.ok(h && h.moveClue && h.stageClue, `Level ${cfg.id} produces valid hint`);
+  }
+
+  // 6. Engine events preserve event type ('rotate', 'hardDrop', 'land')
   e1.consumeEvents();
   e1.rotateCW();
   e1.hardDrop();

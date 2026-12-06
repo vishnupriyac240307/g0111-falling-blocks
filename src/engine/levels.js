@@ -1,7 +1,13 @@
 import { BUFFER_ROWS, SPECIAL_TYPES } from './constants.js';
 
+const obs = (positions) =>
+  positions.map(([col, visibleRow]) => ({
+    col,
+    row: visibleRow + BUFFER_ROWS,
+  }));
+
 /**
- * Distinct level configurations for G0111 – Falling Blocks.
+ * 10 distinct level configurations for G0111 – Falling Blocks.
  * Row coordinates for obstacles are relative to the visible 20-row board (0 = top visible, 19 = bottom)
  * and shifted by BUFFER_ROWS internally.
  */
@@ -16,22 +22,16 @@ export const LEVELS = Object.freeze([
     accentColor: '#00f0ff',
     secondaryColor: '#2979ff',
     description:
-      'Master horizontal positioning, clean rotations, and multi-row clears in a calm training grid.',
+      'Master horizontal positioning, clean rotations, and row clears in a calm training grid.',
     features: [
-      'Guided arcade tutorial tips',
+      'Guided arcade tutorial checklist',
       'Standard 7 neon geometric blocks',
       'Steady beginner-friendly drop speed',
-      'Multi-row & combo score introductions',
     ],
-    objectives: {
-      rows: 6,
-      score: 0,
-      obstacles: 0,
-      timeLimitSeconds: 0,
-    },
+    objectives: { rows: 6, score: 0, obstacles: 0, timeLimitSeconds: 0 },
     baseDropMs: 850,
     minDropMs: 650,
-    speedStepMsPerRow: 28,
+    speedStepMsPerRow: 25,
     allowComplexShapes: false,
     specialChance: 0,
     specialWarmup: 999,
@@ -50,6 +50,45 @@ export const LEVELS = Object.freeze([
   {
     id: 2,
     code: 'LVL 02',
+    name: 'Combo Ignition',
+    subtitle: 'Neon Calibration Grid',
+    difficulty: 'Easy',
+    theme: 'neon',
+    accentColor: '#00ffaa',
+    secondaryColor: '#00f0ff',
+    description:
+      'Unlock Bomb and Rainbow special blocks while learning how consecutive row clears multiply your score.',
+    features: [
+      'Introduces Bomb & Rainbow special blocks',
+      'Consecutive row-clear Combo Multipliers',
+      'Score + row-clear dual target',
+    ],
+    objectives: { rows: 8, score: 1400, obstacles: 0, timeLimitSeconds: 0 },
+    baseDropMs: 710,
+    minDropMs: 470,
+    speedStepMsPerRow: 26,
+    allowComplexShapes: false,
+    specialChance: 0.2,
+    specialWarmup: 2,
+    guaranteedBreakerEvery: 0,
+    specialWeights: {
+      [SPECIAL_TYPES.BOMB]: 45,
+      [SPECIAL_TYPES.RAINBOW]: 40,
+      [SPECIAL_TYPES.LIGHTNING]: 15,
+    },
+    initialObstacles: [],
+    speedSurge: null,
+    restrictedZones: null,
+    stormWaves: null,
+    completionBonus: 800,
+    introTip:
+      'Rainbow Blocks bridge up to 3 gaps in a row for an instant clear, and Bombs clear high stacks safely!',
+    stageClue:
+      'Chain two or more row clears back-to-back for Combo bonuses, and drop Rainbow Blocks onto rows with 3 or fewer gaps.',
+  },
+  {
+    id: 3,
+    code: 'LVL 03',
     name: 'Speed Surge',
     subtitle: 'Neon Horizon Arena',
     difficulty: 'Medium',
@@ -57,19 +96,13 @@ export const LEVELS = Object.freeze([
     accentColor: '#b829ff',
     secondaryColor: '#00f0ff',
     description:
-      'Race the clock as drop velocity ramps up. Chain consecutive clears for huge combo multipliers and wield Special Blocks!',
+      'Race the 120-second clock as drop velocity ramps up with periodic Neon Surges and all special blocks.',
     features: [
       '120-second countdown challenge',
-      'Progressive speed escalation',
-      'Introduces Bomb, Lightning, Rainbow & Heavy blocks',
-      'Up to 5x consecutive combo multiplier',
+      'Neon Surge speed bursts every 28s',
+      'Full special arsenal unlocked (incl. Heavy)',
     ],
-    objectives: {
-      rows: 10,
-      score: 2500,
-      obstacles: 0,
-      timeLimitSeconds: 120,
-    },
+    objectives: { rows: 10, score: 2500, obstacles: 0, timeLimitSeconds: 120 },
     baseDropMs: 590,
     minDropMs: 280,
     speedStepMsPerRow: 28,
@@ -94,13 +127,58 @@ export const LEVELS = Object.freeze([
     stormWaves: null,
     completionBonus: 1200,
     introTip:
-      'Special Blocks enter play! Keep your combo chain alive by clearing rows on consecutive placements.',
+      'Keep your combo chain alive! Use Space hard-drops during calm intervals to beat the 120s timer.',
     stageClue:
-      'Time is tight: chain consecutive row clears to climb toward a 5x Combo multiplier, and trigger Rainbow on rows with 3 or fewer gaps for instant 320+ pt clears.',
+      'Time is tight: chain consecutive row clears to climb toward a 5x Combo multiplier, and use Rainbow for fast 320+ pt clears.',
   },
   {
-    id: 3,
-    code: 'LVL 03',
+    id: 4,
+    code: 'LVL 04',
+    name: 'Armored Breach',
+    subtitle: 'Reactor Containment Bay',
+    difficulty: 'Medium',
+    theme: 'reactor',
+    accentColor: '#ff7b00',
+    secondaryColor: '#ffe600',
+    description:
+      'Face armored Obstacle Blocks for the first time. Standard rows cannot clear them — dismantle the core with Bombs and Lightning!',
+    features: [
+      '4 Armored Obstacle Blocks in center bay',
+      'Guaranteed Bomb/Lightning breaker cadence',
+      'Blast & column-zap demolition training',
+    ],
+    objectives: { rows: 10, score: 3600, obstacles: 4, timeLimitSeconds: 0 },
+    baseDropMs: 540,
+    minDropMs: 260,
+    speedStepMsPerRow: 24,
+    allowComplexShapes: false,
+    specialChance: 0.28,
+    specialWarmup: 2,
+    guaranteedBreakerEvery: 5,
+    specialWeights: {
+      [SPECIAL_TYPES.BOMB]: 40,
+      [SPECIAL_TYPES.LIGHTNING]: 36,
+      [SPECIAL_TYPES.RAINBOW]: 14,
+      [SPECIAL_TYPES.HEAVY]: 10,
+    },
+    initialObstacles: obs([
+      [3, 18],
+      [4, 19],
+      [5, 19],
+      [6, 18],
+    ]),
+    speedSurge: null,
+    restrictedZones: null,
+    stormWaves: null,
+    completionBonus: 1500,
+    introTip:
+      'Obstacle Blocks block normal row clearing. Drop Bombs beside them or fire Lightning directly down their column!',
+    stageClue:
+      'Aim Bomb or Lightning drops onto Columns 4–7 to smash the 4 central Obstacles before stacking too high above them.',
+  },
+  {
+    id: 5,
+    code: 'LVL 05',
     name: 'Chaos Grid',
     subtitle: 'High-Pressure Digital Arena',
     difficulty: 'Hard',
@@ -108,24 +186,18 @@ export const LEVELS = Object.freeze([
     accentColor: '#ff2a85',
     secondaryColor: '#ff7b00',
     description:
-      'Dismantle armored Obstacle Blocks blocking your grid while dodging laser Restricted Zones and temporary Speed Surges.',
+      'Dismantle 6 Obstacle Blocks while dodging periodic laser Restricted Placement Zones and Overdrive speed surges.',
     features: [
-      '6 Armored Obstacle Blocks (immune to normal clears)',
+      '6 Armored Obstacle Blocks',
       'Periodic laser Restricted Placement Zones',
-      'Overdrive Speed Surges every 24s',
-      'Bomb & Lightning tactical breakers',
+      'Chaos Overdrive surges every 24s',
     ],
-    objectives: {
-      rows: 12,
-      score: 5500,
-      obstacles: 6,
-      timeLimitSeconds: 0,
-    },
+    objectives: { rows: 12, score: 5500, obstacles: 6, timeLimitSeconds: 0 },
     baseDropMs: 490,
     minDropMs: 220,
     speedStepMsPerRow: 20,
     allowComplexShapes: false,
-    specialChance: 0.30,
+    specialChance: 0.3,
     specialWarmup: 2,
     guaranteedBreakerEvery: 5,
     specialWeights: {
@@ -134,15 +206,14 @@ export const LEVELS = Object.freeze([
       [SPECIAL_TYPES.RAINBOW]: 16,
       [SPECIAL_TYPES.HEAVY]: 14,
     },
-    // 6 obstacle cells distributed cleanly in lower rows
-    initialObstacles: [
-      { col: 1, visibleRow: 18 },
-      { col: 2, visibleRow: 19 },
-      { col: 4, visibleRow: 17 },
-      { col: 5, visibleRow: 17 },
-      { col: 7, visibleRow: 18 },
-      { col: 8, visibleRow: 19 },
-    ].map((o) => ({ col: o.col, row: o.visibleRow + BUFFER_ROWS })),
+    initialObstacles: obs([
+      [1, 18],
+      [2, 19],
+      [4, 17],
+      [5, 17],
+      [7, 18],
+      [8, 19],
+    ]),
     speedSurge: {
       intervalSeconds: 24,
       durationSeconds: 7,
@@ -162,38 +233,204 @@ export const LEVELS = Object.freeze([
     stormWaves: null,
     completionBonus: 2000,
     introTip:
-      'Rows with Obstacle Blocks cannot clear normally. Aim Bombs nearby or fire Lightning down their column!',
+      'Watch for amber Zone Lock warnings before laser barriers seal columns temporarily.',
     stageClue:
-      'Focus Bomb and Lightning drops on Columns 2, 3, 5, 6, 8, 9 to crack the 6 armored Obstacles; keep your stack clear of laser Restricted Zones when the amber warning flashes.',
+      'Target Columns 2, 3, 5, 6, 8, 9 with Bombs and Lightning while routing pieces around active Restricted Zones.',
   },
   {
-    id: 4,
-    code: 'LVL 04',
-    name: 'Final Block Storm',
-    subtitle: 'Apex Plasma Arena',
+    id: 6,
+    code: 'LVL 06',
+    name: 'Heavy Gravity',
+    subtitle: 'High-G Tungsten Sector',
+    difficulty: 'Hard',
+    theme: 'reactor',
+    accentColor: '#ffe600',
+    secondaryColor: '#ff7b00',
+    description:
+      'Endure dense 2.2x Heavy Blocks and Gravity Spike surges against a 135-second clock while cracking 4 deep Obstacles.',
+    features: [
+      '135-second high-gravity challenge',
+      'Increased 2.2x Heavy Block drop rate',
+      '4 Obstacles + Gravity Spike surges',
+    ],
+    objectives: { rows: 13, score: 6500, obstacles: 4, timeLimitSeconds: 135 },
+    baseDropMs: 460,
+    minDropMs: 200,
+    speedStepMsPerRow: 18,
+    allowComplexShapes: false,
+    specialChance: 0.33,
+    specialWarmup: 1,
+    guaranteedBreakerEvery: 5,
+    specialWeights: {
+      [SPECIAL_TYPES.HEAVY]: 32,
+      [SPECIAL_TYPES.BOMB]: 28,
+      [SPECIAL_TYPES.LIGHTNING]: 26,
+      [SPECIAL_TYPES.RAINBOW]: 14,
+    },
+    initialObstacles: obs([
+      [2, 19],
+      [3, 18],
+      [6, 18],
+      [7, 19],
+    ]),
+    speedSurge: {
+      intervalSeconds: 22,
+      durationSeconds: 6.5,
+      multiplier: 1.6,
+      label: 'GRAVITY SPIKE',
+    },
+    restrictedZones: null,
+    stormWaves: null,
+    completionBonus: 2300,
+    introTip:
+      'Heavy Blocks fall 2.2x faster — position them early over flat areas for +90 Heavy Control bonuses!',
+    stageClue:
+      'Keep your middle columns low to absorb rapid 2.2x Heavy Blocks, and clear the 4 Obstacles in Cols 3, 4, 7, 8 early.',
+  },
+  {
+    id: 7,
+    code: 'LVL 07',
+    name: 'Prism Nexus',
+    subtitle: 'Spectrum Refraction Chamber',
+    difficulty: 'Hard',
+    theme: 'prism',
+    accentColor: '#00ffaa',
+    secondaryColor: '#ff4ecd',
+    description:
+      'Shatter 8 staggered Obstacles and trigger +400 Bomb-Rainbow Chain Reactions across a luminous prism grid.',
+    features: [
+      '8 staggered Obstacle Blocks',
+      'Boosted Rainbow & Bomb synergy',
+      'Chain Reaction (+400) tactical scoring',
+    ],
+    objectives: { rows: 14, score: 7800, obstacles: 6, timeLimitSeconds: 0 },
+    baseDropMs: 445,
+    minDropMs: 195,
+    speedStepMsPerRow: 17,
+    allowComplexShapes: false,
+    specialChance: 0.34,
+    specialWarmup: 1,
+    guaranteedBreakerEvery: 4,
+    specialWeights: {
+      [SPECIAL_TYPES.RAINBOW]: 34,
+      [SPECIAL_TYPES.BOMB]: 32,
+      [SPECIAL_TYPES.LIGHTNING]: 24,
+      [SPECIAL_TYPES.HEAVY]: 10,
+    },
+    initialObstacles: obs([
+      [1, 19],
+      [2, 17],
+      [4, 18],
+      [5, 19],
+      [6, 17],
+      [7, 18],
+      [8, 19],
+      [3, 19],
+    ]),
+    speedSurge: null,
+    restrictedZones: {
+      intervalSeconds: 25,
+      warningSeconds: 2.6,
+      activeSeconds: 7,
+      columnPatterns: [
+        [0],
+        [9],
+        [4, 5],
+      ],
+    },
+    stormWaves: null,
+    completionBonus: 2600,
+    introTip:
+      'Place Rainbow Blocks next to Obstacles — detonating a Bomb nearby clears the Obstacles AND triggers a +400 Chain Reaction!',
+    stageClue:
+      'Stack around the 8 lower Obstacles while banking Rainbow cells beside them, then trigger Bombs for massive Chain Reactions.',
+  },
+  {
+    id: 8,
+    code: 'LVL 08',
+    name: 'Laser Fortress',
+    subtitle: 'Perimeter Lockdown Grid',
+    difficulty: 'Expert',
+    theme: 'chaos',
+    accentColor: '#ff2a85',
+    secondaryColor: '#00f0ff',
+    description:
+      'Breach twin fortified Obstacle walls while dual-edge Laser Lockouts pinch your playable columns.',
+    features: [
+      '8 Fortress Obstacle Blocks',
+      'Frequent twin-column Laser Lockouts',
+      'Fortress Surge (1.7x speed bursts)',
+    ],
+    objectives: { rows: 15, score: 9000, obstacles: 7, timeLimitSeconds: 0 },
+    baseDropMs: 425,
+    minDropMs: 175,
+    speedStepMsPerRow: 16,
+    allowComplexShapes: false,
+    specialChance: 0.34,
+    specialWarmup: 1,
+    guaranteedBreakerEvery: 4,
+    specialWeights: {
+      [SPECIAL_TYPES.BOMB]: 36,
+      [SPECIAL_TYPES.LIGHTNING]: 36,
+      [SPECIAL_TYPES.RAINBOW]: 16,
+      [SPECIAL_TYPES.HEAVY]: 12,
+    },
+    initialObstacles: obs([
+      [1, 17],
+      [1, 18],
+      [2, 19],
+      [3, 19],
+      [6, 19],
+      [7, 19],
+      [8, 18],
+      [8, 17],
+    ]),
+    speedSurge: {
+      intervalSeconds: 21,
+      durationSeconds: 7,
+      multiplier: 1.7,
+      label: 'FORTRESS SURGE',
+    },
+    restrictedZones: {
+      intervalSeconds: 18,
+      warningSeconds: 2.5,
+      activeSeconds: 7.5,
+      columnPatterns: [
+        [0, 9],
+        [0, 1],
+        [8, 9],
+        [4, 5],
+      ],
+    },
+    stormWaves: null,
+    completionBonus: 2900,
+    introTip:
+      'Lightning bolts slice straight through stacked fortress pillars from top to bottom!',
+    stageClue:
+      'Fire Lightning down Columns 2 and 9 to breach two fortress blocks at once, and keep center stacks low before [4, 5] lockouts.',
+  },
+  {
+    id: 9,
+    code: 'LVL 09',
+    name: 'Cyber Vortex',
+    subtitle: 'Pentomino Turbulence Zone',
     difficulty: 'Expert',
     theme: 'storm',
-    accentColor: '#ffe600',
+    accentColor: '#38bdf8',
     secondaryColor: '#b829ff',
     description:
-      'Survive dynamic storm speed waves, complex pentomino patterns, dual obstacle bunkers, and laser lockouts to claim victory!',
+      'Adapt to complex Storm Cradle & Vortex Cross shapes under cycling Storm Waves and a 150-second deadline.',
     features: [
-      'Dynamic Storm Speed Waves (Storm / Hyper / Eye)',
-      'Complex Storm Shapes (Cradle & Vortex Cross)',
-      'Dual Obstacle Bunkers (10 armored blocks)',
-      'Special Block Chain Reactions (+400 bonus)',
+      'Unlocks complex U-Cradle & Vortex Cross blocks',
+      'Dynamic Storm Wave speed cycling',
+      '9 Obstacle Blocks & 150s timer',
     ],
-    objectives: {
-      rows: 16,
-      score: 10000,
-      obstacles: 8,
-      timeLimitSeconds: 0,
-    },
+    objectives: { rows: 16, score: 10500, obstacles: 8, timeLimitSeconds: 150 },
     baseDropMs: 410,
-    minDropMs: 155,
+    minDropMs: 165,
     speedStepMsPerRow: 15,
     allowComplexShapes: true,
-    specialChance: 0.34,
+    specialChance: 0.35,
     specialWarmup: 1,
     guaranteedBreakerEvery: 4,
     specialWeights: {
@@ -202,25 +439,91 @@ export const LEVELS = Object.freeze([
       [SPECIAL_TYPES.RAINBOW]: 18,
       [SPECIAL_TYPES.HEAVY]: 14,
     },
-    // Dual obstacle bunkers (10 obstacles total; target 8 to clear)
-    initialObstacles: [
-      // Left Bunker
-      { col: 1, visibleRow: 17 },
-      { col: 2, visibleRow: 17 },
-      { col: 1, visibleRow: 18 },
-      { col: 2, visibleRow: 19 },
-      { col: 3, visibleRow: 19 },
-      // Right Bunker
-      { col: 6, visibleRow: 19 },
-      { col: 7, visibleRow: 19 },
-      { col: 8, visibleRow: 18 },
-      { col: 7, visibleRow: 17 },
-      { col: 8, visibleRow: 17 },
-    ].map((o) => ({ col: o.col, row: o.visibleRow + BUFFER_ROWS })),
+    initialObstacles: obs([
+      [1, 18],
+      [2, 19],
+      [3, 17],
+      [4, 19],
+      [5, 19],
+      [6, 17],
+      [7, 19],
+      [8, 18],
+      [4, 18],
+    ]),
     speedSurge: null,
     restrictedZones: {
       intervalSeconds: 20,
       warningSeconds: 2.5,
+      activeSeconds: 7,
+      columnPatterns: [
+        [0],
+        [9],
+        [0, 9],
+      ],
+    },
+    stormWaves: {
+      cycleSeconds: 18,
+      phases: [
+        { name: 'VORTEX BUILD', duration: 7, multiplier: 1.25 },
+        { name: 'HYPER GALE', duration: 6, multiplier: 1.75 },
+        { name: 'CALM CORE', duration: 5, multiplier: 0.85 },
+      ],
+    },
+    completionBonus: 3200,
+    introTip:
+      'Complex U-Cradles and Crosses need wider landing space — use Calm Core windows to stabilize!',
+    stageClue:
+      'Use Hint (H) to align awkward U-Cradle and Vortex Cross pieces cleanly, and break central Obstacles (Cols 4–7) first.',
+  },
+  {
+    id: 10,
+    code: 'LVL 10',
+    name: 'Final Block Storm',
+    subtitle: 'Apex Plasma Arena',
+    difficulty: 'Master',
+    theme: 'apex',
+    accentColor: '#ffe600',
+    secondaryColor: '#b829ff',
+    description:
+      'Survive peak storm speed waves, complex pentomino patterns, dual obstacle bunkers, and laser lockouts to win the campaign!',
+    features: [
+      'Dynamic Apex Storm Waves (up to 1.85x Hyper Gale)',
+      'Complex Storm Shapes (Cradle & Vortex Cross)',
+      'Dual Obstacle Bunkers (10 armored blocks)',
+      'Special Block Chain Reactions (+400 bonus)',
+    ],
+    objectives: { rows: 18, score: 12500, obstacles: 8, timeLimitSeconds: 0 },
+    baseDropMs: 390,
+    minDropMs: 145,
+    speedStepMsPerRow: 14,
+    allowComplexShapes: true,
+    specialChance: 0.36,
+    specialWarmup: 1,
+    guaranteedBreakerEvery: 4,
+    specialWeights: {
+      [SPECIAL_TYPES.BOMB]: 35,
+      [SPECIAL_TYPES.LIGHTNING]: 33,
+      [SPECIAL_TYPES.RAINBOW]: 18,
+      [SPECIAL_TYPES.HEAVY]: 14,
+    },
+    initialObstacles: obs([
+      // Left Bunker
+      [1, 17],
+      [2, 17],
+      [1, 18],
+      [2, 19],
+      [3, 19],
+      // Right Bunker
+      [6, 19],
+      [7, 19],
+      [8, 18],
+      [7, 17],
+      [8, 17],
+    ]),
+    speedSurge: null,
+    restrictedZones: {
+      intervalSeconds: 18,
+      warningSeconds: 2.4,
       activeSeconds: 7.5,
       columnPatterns: [
         [0],
@@ -232,18 +535,20 @@ export const LEVELS = Object.freeze([
     stormWaves: {
       cycleSeconds: 18,
       phases: [
-        { name: 'STORM FRONT', duration: 7, multiplier: 1.25 },
-        { name: 'HYPER GALE', duration: 6, multiplier: 1.75 },
-        { name: 'STORM EYE', duration: 5, multiplier: 0.88 },
+        { name: 'STORM FRONT', duration: 7, multiplier: 1.3 },
+        { name: 'HYPER GALE', duration: 6, multiplier: 1.85 },
+        { name: 'STORM EYE', duration: 5, multiplier: 0.85 },
       ],
     },
-    completionBonus: 3500,
+    completionBonus: 5000,
     introTip:
-      'Use Hyper Gale gaps wisely, ride the Storm Eye calm windows, and detonate Bombs near special cells for Chain Reactions!',
+      'The final storm! Ride Storm Eye calm windows, smash both Obstacle bunkers, and trigger Rainbow Chain Reactions!',
     stageClue:
-      'Target the Left (Cols 2–4) and Right (Cols 7–9) obstacle bunkers during calm STORM EYE waves, and pair Bombs near locked Rainbow cells for +400 Chain Reactions.',
+      'Target the Left (Cols 2–4) and Right (Cols 7–9) obstacle bunkers during STORM EYE windows, and pair Bombs near Rainbow cells for +400 Chain Reactions.',
   },
 ]);
+
+export const MAX_LEVEL = LEVELS.length;
 
 export function getLevelConfig(levelNumber) {
   return LEVELS.find((lvl) => lvl.id === levelNumber) ?? LEVELS[0];

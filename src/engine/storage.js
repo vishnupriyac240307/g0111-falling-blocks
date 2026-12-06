@@ -1,8 +1,14 @@
+import { MAX_LEVEL } from './levels.js';
+
 const STORAGE_KEY = 'g0111_falling_blocks_save_v1';
+
+const defaultLevelScores = Object.fromEntries(
+  Array.from({ length: MAX_LEVEL }, (_, i) => [i + 1, 0]),
+);
 
 const DEFAULT_SAVE = {
   bestScore: 0,
-  levelBestScores: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  levelBestScores: defaultLevelScores,
   completedLevels: [],
   totalRowsCleared: 0,
   settings: {
@@ -39,7 +45,7 @@ export function loadSaveData() {
         ...(parsed.levelBestScores ?? {}),
       },
       completedLevels: Array.isArray(parsed.completedLevels)
-        ? parsed.completedLevels.filter((n) => [1, 2, 3, 4].includes(n))
+        ? parsed.completedLevels.filter((n) => Number.isInteger(n) && n >= 1 && n <= MAX_LEVEL)
         : [],
       totalRowsCleared: Number(parsed.totalRowsCleared) || 0,
       settings: {

@@ -1,7 +1,7 @@
 import { BUFFER_ROWS } from './engine/constants.js';
 import { GameEngine } from './engine/gameEngine.js';
 import { computeStageHint } from './engine/hintAdvisor.js';
-import { getLevelConfig } from './engine/levels.js';
+import { getLevelConfig, MAX_LEVEL } from './engine/levels.js';
 import {
   loadSaveData,
   recordLevelResult,
@@ -46,7 +46,7 @@ class GameApp {
       onSelectLevel: (levelId) => this.prepareLevel(levelId),
       onConfirmLaunchLevel: () => this.launchCurrentLevel(),
       onRestartLevel: () => this.restartCurrentLevel(),
-      onNextLevel: () => this.prepareLevel(Math.min(4, this.engine.level + 1)),
+      onNextLevel: () => this.prepareLevel(Math.min(MAX_LEVEL, this.engine.level + 1)),
       onRequestHint: () => this.triggerStageHint(),
       onTogglePause: () => this.handleInputAction('pause'),
       onResume: () => this.resumeFromPause(),

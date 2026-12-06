@@ -528,7 +528,7 @@ export class UIController {
       this.els.statusBannerDesc.textContent =
         snapshot.stormPhase === 'HYPER GALE'
           ? 'Peak storm drop speed!'
-          : snapshot.stormPhase === 'STORM EYE'
+          : snapshot.stormPhase === 'STORM EYE' || snapshot.stormPhase === 'CALM CORE'
             ? 'Brief calm window — clear obstacles!'
             : 'Storm pressure building.';
     } else {

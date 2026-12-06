@@ -87,14 +87,18 @@ export class CanvasRenderer {
 
     // Deep navy gradient base
     const grad = ctx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-    if (activeTheme === 'storm') {
+    if (activeTheme === 'storm' || activeTheme === 'apex') {
       grad.addColorStop(0, '#1a0b36');
       grad.addColorStop(0.55, '#090d26');
       grad.addColorStop(1, '#040611');
-    } else if (activeTheme === 'chaos') {
+    } else if (activeTheme === 'chaos' || activeTheme === 'reactor') {
       grad.addColorStop(0, '#1d0a28');
       grad.addColorStop(0.55, '#0a0f28');
       grad.addColorStop(1, '#040611');
+    } else if (activeTheme === 'prism') {
+      grad.addColorStop(0, '#0a2536');
+      grad.addColorStop(0.55, '#08102b');
+      grad.addColorStop(1, '#030612');
     } else {
       grad.addColorStop(0, '#0e1942');
       grad.addColorStop(0.6, '#070b20');
@@ -221,18 +225,36 @@ export class CanvasRenderer {
       scanGrad.addColorStop(1, 'rgba(255, 42, 133, 0)');
       ctx.fillStyle = scanGrad;
       ctx.fillRect(0, scanY - 40, w, 80);
-    } else if (theme === 'storm') {
+    } else if (theme === 'reactor') {
+      // Warm amber reactor core glow
+      const pulse = reducedMotion ? 0.14 : 0.1 + 0.06 * Math.sin(this.timeSec * 3);
+      const rGrad = ctx.createRadialGradient(w * 0.5, h * 0.8, 12, w * 0.5, h * 0.75, w * 0.85);
+      rGrad.addColorStop(0, `rgba(255, 123, 0, ${pulse})`);
+      rGrad.addColorStop(0.7, 'rgba(255, 230, 0, 0.04)');
+      rGrad.addColorStop(1, 'rgba(5, 8, 22, 0)');
+      ctx.fillStyle = rGrad;
+      ctx.fillRect(0, 0, w, h);
+    } else if (theme === 'prism') {
+      // Shifting rainbow prism spectrum band
+      const hue = reducedMotion ? 180 : (this.timeSec * 40) % 360;
+      const pGrad = ctx.createLinearGradient(0, 0, w, h);
+      pGrad.addColorStop(0, `hsla(${hue}, 90%, 55%, 0.09)`);
+      pGrad.addColorStop(0.5, `hsla(${(hue + 110) % 360}, 90%, 55%, 0.07)`);
+      pGrad.addColorStop(1, `hsla(${(hue + 220) % 360}, 90%, 55%, 0.09)`);
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(0, 0, w, h);
+    } else if (theme === 'storm' || theme === 'apex') {
       // Storm plasma energy core & wave glow
       const pulse = reducedMotion ? 0.16 : 0.12 + 0.08 * Math.sin(this.timeSec * 3.5);
       const stormGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.45, w * 0.9);
-      stormGrad.addColorStop(0, `rgba(184, 41, 255, ${pulse})`);
-      stormGrad.addColorStop(0.6, 'rgba(0, 240, 255, 0.07)');
+      stormGrad.addColorStop(0, theme === 'apex' ? `rgba(255, 230, 0, ${pulse * 0.85})` : `rgba(184, 41, 255, ${pulse})`);
+      stormGrad.addColorStop(0.6, 'rgba(184, 41, 255, 0.09)');
       stormGrad.addColorStop(1, 'rgba(5, 8, 22, 0)');
       ctx.fillStyle = stormGrad;
       ctx.fillRect(0, 0, w, h);
 
       if (engine.stormState.phaseName === 'HYPER GALE' && !reducedMotion) {
-        ctx.fillStyle = 'rgba(255, 230, 0, 0.04)';
+        ctx.fillStyle = 'rgba(255, 230, 0, 0.05)';
         ctx.fillRect(0, 0, w, h);
       }
     }
@@ -241,9 +263,13 @@ export class CanvasRenderer {
     const gridColor =
       theme === 'chaos'
         ? 'rgba(255, 42, 133, 0.14)'
-        : theme === 'storm'
-          ? 'rgba(184, 41, 255, 0.18)'
-          : 'rgba(0, 240, 255, 0.12)';
+        : theme === 'reactor'
+          ? 'rgba(255, 123, 0, 0.15)'
+          : theme === 'prism'
+            ? 'rgba(0, 255, 170, 0.14)'
+            : theme === 'storm' || theme === 'apex'
+              ? 'rgba(184, 41, 255, 0.18)'
+              : 'rgba(0, 240, 255, 0.12)';
 
     ctx.strokeStyle = gridColor;
     ctx.lineWidth = 1;
