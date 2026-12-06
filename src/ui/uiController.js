@@ -32,6 +32,10 @@ export class UIController {
       statusBannerDesc: document.getElementById('status-banner-desc'),
       tutorialCard: document.getElementById('tutorial-card'),
       tutorialStepsList: document.getElementById('tutorial-steps-list'),
+      hintCard: document.getElementById('hint-card'),
+      hintHeadline: document.getElementById('hint-headline'),
+      hintMoveText: document.getElementById('hint-move-text'),
+      hintStageText: document.getElementById('hint-stage-text'),
 
       hudScore: document.getElementById('hud-score'),
       hudBest: document.getElementById('hud-best'),
@@ -94,6 +98,14 @@ export class UIController {
 
     document.getElementById('game-menu-btn').addEventListener('click', () => {
       this.callbacks.onReturnToMenu();
+    });
+    document.getElementById('hud-hint-btn').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      this.callbacks.onRequestHint();
+    });
+    document.getElementById('hint-card-btn').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      this.callbacks.onRequestHint();
     });
     document.getElementById('hud-help-btn').addEventListener('click', (e) => {
       e.currentTarget.blur();
@@ -336,6 +348,21 @@ export class UIController {
 
     this.els.gameMuteBtn.setAttribute('aria-pressed', String(muted));
     this.els.gameMuteBtn.querySelector('.mute-icon').textContent = iconText;
+  }
+
+  showHint(hint, active = true) {
+    if (!hint) return;
+    this.els.hintHeadline.textContent = hint.headline || 'STAGE CLUE';
+    this.els.hintMoveText.textContent = hint.moveClue || '';
+    this.els.hintStageText.textContent = hint.stageClue || '';
+    this.els.hintCard.classList.toggle('is-active', active);
+  }
+
+  resetHintForLevel(levelConfig) {
+    this.els.hintHeadline.textContent = 'STAGE CLUE';
+    this.els.hintMoveText.textContent = 'Press H or click Hint for a live target placement.';
+    this.els.hintStageText.textContent = levelConfig.stageClue || levelConfig.introTip;
+    this.els.hintCard.classList.remove('is-active');
   }
 
   openLevelIntro(levelConfig) {

@@ -150,6 +150,17 @@
     color: #ffc7df;
   }
 
+  .btn-hint {
+    border-color: rgba(255, 230, 0, 0.62);
+    background: rgba(255, 230, 0, 0.14);
+    color: var(--neon-yellow);
+  }
+
+  .btn-hint:hover:not(:disabled) {
+    border-color: var(--neon-yellow);
+    box-shadow: 0 0 18px rgba(255, 230, 0, 0.35);
+  }
+
   .btn-lg {
     min-block-size: 48px;
     padding: 0.75rem 1.65rem;
@@ -639,6 +650,40 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .hint-card {
+    border-color: rgba(255, 230, 0, 0.36);
+    display: grid;
+    gap: 0.38rem;
+  }
+
+  .hint-card.is-active {
+    border-color: var(--neon-yellow);
+    box-shadow: 0 0 22px rgba(255, 230, 0, 0.25);
+  }
+
+  .hint-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .hint-head .hud-card-title {
+    margin-block-end: 0;
+    color: var(--neon-yellow);
+  }
+
+  .hint-move-text {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .hint-stage-text {
+    font-size: 0.76rem;
+    color: var(--text-secondary);
   }
 
   .tutorial-steps {

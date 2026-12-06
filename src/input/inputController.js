@@ -125,6 +125,13 @@ export class InputController {
       return;
     }
 
+    if (key === 'h' && !this.isModalOpen() && this.isGameActive()) {
+      if (e.repeat) return;
+      e.preventDefault();
+      this.onAction('hint');
+      return;
+    }
+
     if (this.isModalOpen() || !this.isGameActive()) return;
 
     if (key === 'arrowleft' || key === 'a') {

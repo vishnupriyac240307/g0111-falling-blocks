@@ -115,7 +115,7 @@ export class CanvasRenderer {
     }
   }
 
-  renderGame(engine, dtMs, reducedMotion = false) {
+  renderGame(engine, dtMs, reducedMotion = false, hintTarget = null) {
     // Auto-reflow if canvas CSS dimensions changed (e.g. viewport resize or view switch)
     const curW = this.boardCanvas.clientWidth;
     const curH = this.boardCanvas.clientHeight;
@@ -157,7 +157,12 @@ export class CanvasRenderer {
       }
     }
 
-    // 5. Ghost Piece
+    // 5. Stage Hint Target Overlay (when requested)
+    if (hintTarget && engine.status === 'playing') {
+      this.drawHintTarget(ctx, h, cell, hintTarget);
+    }
+
+    // 6. Ghost Piece
     if (this.showGhost && engine.activePiece && engine.status === 'playing') {
       const ghostY = engine.getGhostY();
       if (ghostY !== engine.activePiece.y) {
@@ -312,6 +317,38 @@ export class CanvasRenderer {
         ctx.stroke();
       }
     }
+    ctx.restore();
+  }
+
+  drawHintTarget(ctx, h, cell, hintTarget) {
+    const pulse = 0.55 + 0.35 * Math.sin(this.timeSec * 7);
+    ctx.save();
+
+    if (hintTarget.kind === 'column') {
+      const x = hintTarget.col * cell;
+      ctx.fillStyle = `rgba(0, 245, 255, ${0.14 * pulse})`;
+      ctx.fillRect(x, 0, cell, h);
+      ctx.strokeStyle = `rgba(255, 230, 0, ${0.85 * pulse})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(x + 1.5, 1.5, cell - 3, h - 3);
+    } else if (hintTarget.cells?.length) {
+      for (const pt of hintTarget.cells) {
+        if (pt.row < BUFFER_ROWS) continue;
+        const vx = pt.col * cell;
+        const vy = (pt.row - BUFFER_ROWS) * cell;
+        const isBlast = hintTarget.kind === 'blast';
+        ctx.fillStyle = isBlast
+          ? `rgba(255, 123, 0, ${0.22 * pulse})`
+          : `rgba(255, 230, 0, ${0.2 * pulse})`;
+        ctx.fillRect(vx + 2, vy + 2, cell - 4, cell - 4);
+        ctx.strokeStyle = isBlast ? '#ff9500' : '#ffe600';
+        ctx.globalAlpha = 0.9 * pulse;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(vx + 2, vy + 2, cell - 4, cell - 4);
+      }
+    }
+
     ctx.restore();
   }
 

@@ -44,6 +44,8 @@ export const LEVELS = Object.freeze([
     completionBonus: 500,
     introTip:
       'Use Left/Right to position, Up to rotate, Down to soft-drop, and Space to hard-drop into place.',
+    stageClue:
+      'Build a flat surface across all 10 columns without burying empty holes, and drop long Cyan Beams vertically to clear multiple rows at once.',
   },
   {
     id: 2,
@@ -93,6 +95,8 @@ export const LEVELS = Object.freeze([
     completionBonus: 1200,
     introTip:
       'Special Blocks enter play! Keep your combo chain alive by clearing rows on consecutive placements.',
+    stageClue:
+      'Time is tight: chain consecutive row clears to climb toward a 5x Combo multiplier, and trigger Rainbow on rows with 3 or fewer gaps for instant 320+ pt clears.',
   },
   {
     id: 3,
@@ -159,6 +163,8 @@ export const LEVELS = Object.freeze([
     completionBonus: 2000,
     introTip:
       'Rows with Obstacle Blocks cannot clear normally. Aim Bombs nearby or fire Lightning down their column!',
+    stageClue:
+      'Focus Bomb and Lightning drops on Columns 2, 3, 5, 6, 8, 9 to crack the 6 armored Obstacles; keep your stack clear of laser Restricted Zones when the amber warning flashes.',
   },
   {
     id: 4,
@@ -234,6 +240,8 @@ export const LEVELS = Object.freeze([
     completionBonus: 3500,
     introTip:
       'Use Hyper Gale gaps wisely, ride the Storm Eye calm windows, and detonate Bombs near special cells for Chain Reactions!',
+    stageClue:
+      'Target the Left (Cols 2–4) and Right (Cols 7–9) obstacle bunkers during calm STORM EYE waves, and pair Bombs near locked Rainbow cells for +400 Chain Reactions.',
   },
 ]);
 

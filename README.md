@@ -42,6 +42,7 @@ A polished 2D neon arcade falling-block puzzle game built with HTML5, CSS3, Java
 | Rotate Clockwise | `↑` or `W` | `↻` |
 | Soft Drop (Accelerate) | `↓` or `S` | `▼` |
 | Hard Drop (Instant Lock) | `Space` | `DROP` |
+| Stage Clue & Target Hint | `H` | `Hint (H)` / `Clue (H)` |
 | Pause / Resume | `P` or `Esc` | `Pause` button |
 | Restart Level | `R` | `Restart` button |
 
@@ -61,6 +62,7 @@ g0111-falling-blocks/
 │   ├── main.js                  # Game loop (requestAnimationFrame) and subsystem wiring
 │   ├── engine/
 │   │   ├── constants.js         # Grid dimensions, piece styles, score constants
+│   │   ├── hintAdvisor.js       # Non-mutating stage clue & best-placement advisor
 │   │   ├── pieces.js            # Standard + complex shapes, SRS wall kicks, bag generator
 │   │   ├── levels.js            # Distinct configurations for Levels 1–4
 │   │   ├── storage.js           # localStorage high scores & settings persistence

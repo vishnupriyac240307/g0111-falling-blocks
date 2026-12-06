@@ -1,5 +1,6 @@
 import { BUFFER_ROWS } from './engine/constants.js';
 import { GameEngine } from './engine/gameEngine.js';
+import { computeStageHint } from './engine/hintAdvisor.js';
 import { getLevelConfig } from './engine/levels.js';
 import {
   loadSaveData,
@@ -36,6 +37,8 @@ class GameApp {
 
     this.inGameView = false;
     this.victoryFireworkTimer = 0;
+    this.activeHintTarget = null;
+    this.hintTargetTimerMs = 0;
     this.lastFrameTime = performance.now();
 
     this.ui = new UIController({
@@ -44,6 +47,7 @@ class GameApp {
       onConfirmLaunchLevel: () => this.launchCurrentLevel(),
       onRestartLevel: () => this.restartCurrentLevel(),
       onNextLevel: () => this.prepareLevel(Math.min(4, this.engine.level + 1)),
+      onRequestHint: () => this.triggerStageHint(),
       onTogglePause: () => this.handleInputAction('pause'),
       onResume: () => this.resumeFromPause(),
       onReturnToMenu: () => this.returnToMenu(),
@@ -98,16 +102,20 @@ class GameApp {
     this.sound.ensureContext();
     this.inGameView = true;
     this.effects.clear();
+    this.clearHintTarget();
     this.engine.loadLevel(levelId);
     this.ui.showGame();
     this.renderer.resize();
     this.sound.setMusicLevel(levelId);
+    const cfg = getLevelConfig(levelId);
+    this.ui.resetHintForLevel(cfg);
     this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
-    this.ui.openLevelIntro(getLevelConfig(levelId));
+    this.ui.openLevelIntro(cfg);
   }
 
   launchCurrentLevel() {
     this.sound.ensureContext();
+    this.clearHintTarget();
     this.engine.start();
     this.sound.startMusic(this.engine.level);
     this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
@@ -115,11 +123,30 @@ class GameApp {
 
   restartCurrentLevel() {
     this.effects.clear();
+    this.clearHintTarget();
     this.engine.loadLevel(this.engine.level);
     this.engine.start();
     this.sound.setMusicLevel(this.engine.level);
     this.sound.startMusic(this.engine.level);
+    this.ui.resetHintForLevel(getLevelConfig(this.engine.level));
     this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
+  }
+
+  clearHintTarget() {
+    this.activeHintTarget = null;
+    this.hintTargetTimerMs = 0;
+    this.ui.els.hintCard.classList.remove('is-active');
+  }
+
+  triggerStageHint() {
+    if (!this.inGameView || this.engine.status !== 'playing') return;
+    this.sound.ensureContext();
+    const hint = computeStageHint(this.engine);
+    if (!hint) return;
+    this.sound.playHint();
+    this.activeHintTarget = hint.target;
+    this.hintTargetTimerMs = 5000;
+    this.ui.showHint(hint, true);
   }
 
   resumeFromPause() {
@@ -196,6 +223,10 @@ class GameApp {
         break;
       case 'hardDrop':
         this.engine.hardDrop();
+        this.clearHintTarget();
+        break;
+      case 'hint':
+        this.triggerStageHint();
         break;
       default:
         break;
@@ -215,7 +246,8 @@ class GameApp {
           this.sound.playRotate();
           break;
         case 'land':
-          this.sound.playLand(ev.type === 'heavy');
+          this.sound.playLand(ev.pieceType === 'heavy');
+          this.clearHintTarget();
           break;
         case 'heavyLand':
           this.sound.playLand(true);
@@ -427,6 +459,13 @@ class GameApp {
       this.engine.update(dtMs);
       this.processEngineEvents();
 
+      if (this.hintTargetTimerMs > 0 && this.engine.status === 'playing') {
+        this.hintTargetTimerMs = Math.max(0, this.hintTargetTimerMs - dtMs);
+        if (this.hintTargetTimerMs === 0) {
+          this.clearHintTarget();
+        }
+      }
+
       if (this.engine.status === 'victory') {
         this.victoryFireworkTimer += dtMs;
         if (this.victoryFireworkTimer >= 420) {
@@ -436,7 +475,7 @@ class GameApp {
       }
 
       this.effects.update(dtMs);
-      this.renderer.renderGame(this.engine, dtMs, reducedMotion);
+      this.renderer.renderGame(this.engine, dtMs, reducedMotion, this.activeHintTarget);
       this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
     }
 

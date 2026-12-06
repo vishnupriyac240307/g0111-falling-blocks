@@ -95,6 +95,7 @@
         >
           <span class="mute-icon" aria-hidden="true">🔊</span>
         </button>
+        <button id="hud-hint-btn" type="button" class="btn btn-hint btn-sm" title="Show stage clue and best placement (H)">Hint (H)</button>
         <button id="hud-help-btn" type="button" class="btn btn-ghost btn-sm">Guide</button>
         <button id="hud-restart-btn" type="button" class="btn btn-ghost btn-sm">Restart</button>
         <button id="hud-pause-btn" type="button" class="btn btn-secondary btn-sm">Pause</button>
@@ -127,6 +128,15 @@
         <div id="status-banner" class="status-banner" hidden aria-live="polite">
           <strong id="status-banner-title">SURGE ACTIVE</strong>
           <span id="status-banner-desc">Drop velocity boosted!</span>
+        </div>
+
+        <div id="hint-card" class="hud-card hint-card" aria-live="polite">
+          <div class="hint-head">
+            <h2 id="hint-headline" class="hud-card-title">Stage Clue</h2>
+            <button id="hint-card-btn" type="button" class="btn-link">Clue (H)</button>
+          </div>
+          <p id="hint-move-text" class="hint-move-text">Press H or Hint for a live target placement.</p>
+          <p id="hint-stage-text" class="hint-stage-text"></p>
         </div>
 
         <div id="tutorial-card" class="hud-card tutorial-card" hidden>
@@ -286,6 +296,7 @@
             <li><kbd>↑</kbd> / <kbd>W</kbd> — Rotate clockwise (with wall-kick)</li>
             <li><kbd>↓</kbd> / <kbd>S</kbd> — Soft drop (accelerate fall)</li>
             <li><kbd>Space</kbd> — Hard drop (instant lock)</li>
+            <li><kbd>H</kbd> — Show stage clue &amp; target hint</li>
             <li><kbd>P</kbd> / <kbd>Esc</kbd> — Pause · <kbd>R</kbd> — Restart</li>
           </ul>
         </section>

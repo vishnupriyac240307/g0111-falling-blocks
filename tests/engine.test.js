@@ -9,6 +9,7 @@ import {
   TOTAL_ROWS,
 } from '../src/engine/constants.js';
 import { GameEngine } from '../src/engine/gameEngine.js';
+import { computeStageHint } from '../src/engine/hintAdvisor.js';
 import { getMatrixForRotation } from '../src/engine/pieces.js';
 
 function fillCell(engine, row, col, type = 'I', extra = {}) {
@@ -289,4 +290,58 @@ test('Restart resets grid, score, combo, and restores initial obstacles cleanly'
   assert.equal(engine.combo, 0);
   assert.equal(engine.countActiveObstacles(), 6);
   assert.equal(engine.status, 'playing');
+});
+
+test('Hint advisor detects row clears, obstacle targets, and leaves grid unmodified', () => {
+  // 1. Standard piece row-clear clue
+  const e1 = new GameEngine(1);
+  e1.start();
+  const bottomRow = TOTAL_ROWS - 1;
+  for (let c = 0; c < COLS - 2; c += 1) {
+    fillCell(e1, bottomRow, c, 'I');
+    fillCell(e1, bottomRow - 1, c, 'J');
+  }
+  e1.activePiece = makeTestPiece('O', 0, BUFFER_ROWS + 1);
+  const gridBefore = JSON.stringify(e1.grid);
+  const stdHint = computeStageHint(e1);
+  assert.equal(stdHint.headline, 'ROW CLEAR OPPORTUNITY');
+  assert.equal(stdHint.target.col, COLS - 2);
+  assert.equal(JSON.stringify(e1.grid), gridBefore, 'Hint computation must not mutate grid');
+
+  // 2. Bomb targets column with obstacles in Level 3
+  const e3 = new GameEngine(3);
+  e3.start();
+  e3.activePiece = makeTestPiece(SPECIAL_TYPES.BOMB, 0, BUFFER_ROWS);
+  const bombHint = computeStageHint(e3);
+  assert.equal(bombHint.headline, 'OBSTACLE BLAST TARGET');
+  assert.equal(bombHint.target.kind, 'blast');
+  assert.ok(bombHint.stageClue.includes('Obstacle'), 'Level 3 clue guides toward obstacle removal');
+
+  // 3. Lightning targets column containing an obstacle
+  e3.activePiece = makeTestPiece(SPECIAL_TYPES.LIGHTNING, 0, BUFFER_ROWS);
+  const boltHint = computeStageHint(e3);
+  assert.equal(boltHint.headline, 'LIGHTNING BREAKER');
+  assert.equal(boltHint.target.kind, 'column');
+  assert.ok([1, 2, 4, 5, 7, 8].includes(boltHint.target.col));
+
+  // 4. Rainbow detects <= 3 gap Prism Clear opportunity
+  const e2 = new GameEngine(2);
+  e2.start();
+  for (let c = 0; c < COLS; c += 1) {
+    if (c === 3 || c === 4) continue;
+    fillCell(e2, TOTAL_ROWS - 1, c, 'T');
+  }
+  e2.activePiece = makeTestPiece(SPECIAL_TYPES.RAINBOW, 0, BUFFER_ROWS);
+  const rainbowHint = computeStageHint(e2);
+  assert.equal(rainbowHint.headline, 'PRISM CLEAR READY');
+  assert.ok([3, 4].includes(rainbowHint.target.col));
+
+  // 5. Engine events preserve event type ('rotate', 'hardDrop', 'land')
+  e1.consumeEvents();
+  e1.rotateCW();
+  e1.hardDrop();
+  const evTypes = e1.consumeEvents().map((ev) => ev.type);
+  assert.ok(evTypes.includes('rotate'));
+  assert.ok(evTypes.includes('hardDrop'));
+  assert.ok(evTypes.includes('land'));
 });

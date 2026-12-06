@@ -125,7 +125,7 @@ export class GameEngine {
   }
 
   emit(type, payload = {}) {
-    this.events.push({ type, ...payload });
+    this.events.push({ ...payload, type });
   }
 
   consumeEvents() {
@@ -324,7 +324,7 @@ export class GameEngine {
         this.activePiece.y = ty;
         this.tutorialProgress.rotated = true;
         this.resetLockTimerOnAction();
-        this.emit('rotate', { type: this.activePiece.type });
+        this.emit('rotate', { pieceType: this.activePiece.type });
         return true;
       }
     }
@@ -379,7 +379,7 @@ export class GameEngine {
       cells: droppedCells,
       x: this.activePiece.x,
       y: this.activePiece.y,
-      type: this.activePiece.type,
+      pieceType: this.activePiece.type,
     });
     this.lockActivePiece();
     return droppedCells;
@@ -426,7 +426,7 @@ export class GameEngine {
       return;
     }
 
-    this.emit('land', { type: piece.type, cells: placedCells });
+    this.emit('land', { pieceType: piece.type, cells: placedCells });
 
     // Resolve Special Piece abilities on impact
     let specialClearedRow = false;

@@ -175,6 +175,11 @@ export class SoundEngine {
     this.playTone({ freq: base, endFreq: base * 1.25, duration: 0.15, type: 'sine', gain: 0.22 });
   }
 
+  playHint() {
+    this.playTone({ freq: 587.33, duration: 0.09, type: 'sine', gain: 0.18 });
+    this.playTone({ freq: 880, duration: 0.14, type: 'triangle', gain: 0.2, delay: 0.07 });
+  }
+
   playSurge() {
     this.playTone({ freq: 240, endFreq: 720, duration: 0.22, type: 'sawtooth', gain: 0.16 });
   }
