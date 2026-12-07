@@ -16,6 +16,7 @@ export class UIController {
       gameScreen: document.getElementById('game-screen'),
       levelCardsGrid: document.getElementById('level-cards-grid'),
       menuBestScore: document.getElementById('menu-best-score'),
+      menuEndlessBest: document.getElementById('menu-endless-best'),
       menuMuteBtn: document.getElementById('menu-mute-btn'),
       gameMuteBtn: document.getElementById('game-mute-btn'),
 
@@ -40,6 +41,7 @@ export class UIController {
       hudScore: document.getElementById('hud-score'),
       hudBest: document.getElementById('hud-best'),
       hudRows: document.getElementById('hud-rows'),
+      holdStatusBadge: document.getElementById('hold-status-badge'),
       nextTypeBadge: document.getElementById('next-type-badge'),
       specialInfoText: document.getElementById('special-info-text'),
       specialCallout: document.getElementById('special-callout'),
@@ -85,6 +87,9 @@ export class UIController {
   bindEvents() {
     document.getElementById('play-btn').addEventListener('click', () => {
       this.callbacks.onStartCampaign();
+    });
+    document.getElementById('endless-btn').addEventListener('click', () => {
+      this.callbacks.onStartEndless();
     });
     document.getElementById('how-to-play-btn').addEventListener('click', () => {
       this.openDialog(this.els.howToDialog);
@@ -278,6 +283,9 @@ export class UIController {
 
   renderMenuData(saveData) {
     this.els.menuBestScore.textContent = saveData.bestScore.toLocaleString();
+    if (this.els.menuEndlessBest) {
+      this.els.menuEndlessBest.textContent = (saveData.endlessBestScore ?? 0).toLocaleString();
+    }
     this.syncAudioUI(saveData.settings);
 
     const cards = LEVELS.map((lvl) => {
@@ -398,9 +406,12 @@ export class UIController {
 
   openGameOver(snapshot, reason) {
     this.els.gameOverReason.textContent = reason;
+    const rowsValue = snapshot.isEndless
+      ? `${snapshot.rowsCleared} (Wave ${snapshot.endlessWave})`
+      : `${snapshot.rowsCleared} / ${snapshot.targetRows}`;
     this.renderSummaryTiles(this.els.gameOverStats, [
       ['FINAL SCORE', snapshot.score.toLocaleString()],
-      ['ROWS CLEARED', `${snapshot.rowsCleared} / ${snapshot.targetRows}`],
+      ['ROWS CLEARED', rowsValue],
       ['MAX COMBO', `${snapshot.maxCombo}x`],
       ['STAGE', `${snapshot.levelCode} ${snapshot.levelName}`],
     ]);
@@ -451,48 +462,82 @@ export class UIController {
 
     this.els.hudScore.textContent = snapshot.score.toLocaleString();
     this.els.hudBest.textContent = Math.max(bestScore, snapshot.score).toLocaleString();
-    this.els.hudRows.textContent = `${snapshot.rowsCleared} / ${snapshot.targetRows}`;
+    this.els.hudRows.textContent = snapshot.isEndless
+      ? `${snapshot.rowsCleared} (W${snapshot.endlessWave})`
+      : `${snapshot.rowsCleared} / ${snapshot.targetRows}`;
     this.els.hudCombo.textContent = `${snapshot.comboMultiplier.toFixed(1)}x`;
     this.els.hudSpeed.textContent = `${snapshot.speedFactor.toFixed(1)}x`;
+    if (this.els.holdStatusBadge) {
+      this.els.holdStatusBadge.textContent = snapshot.canHold ? 'READY' : 'LOCKED';
+    }
 
     // Objectives
-    const objRows = [
-      { label: 'Rows Cleared', cur: snapshot.rowsCleared, target: snapshot.targetRows },
-    ];
-    if (snapshot.targetScore > 0) {
-      objRows.push({ label: 'Target Score', cur: snapshot.score, target: snapshot.targetScore });
-    }
-    if (snapshot.targetObstacles > 0) {
-      objRows.push({
-        label: 'Obstacles Broken',
-        cur: snapshot.obstaclesDestroyed,
-        target: snapshot.targetObstacles,
+    let objNodes = [];
+    if (snapshot.isEndless) {
+      const waveProgress = ((snapshot.rowsCleared % 8) / 8) * 100;
+      const rowsInWave = snapshot.rowsCleared % 8;
+      const endlessRows = [
+        { label: `Wave ${snapshot.endlessWave} Progress`, text: `${rowsInWave} / 8 rows`, pct: waveProgress },
+        { label: 'Total Rows Cleared', text: String(snapshot.rowsCleared), pct: Math.min(100, snapshot.rowsCleared * 2) },
+      ];
+      objNodes = endlessRows.map((o) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'objective-item';
+        const row = document.createElement('div');
+        row.className = 'objective-row';
+        const lbl = document.createElement('span');
+        lbl.textContent = o.label;
+        const val = document.createElement('strong');
+        val.textContent = o.text;
+        row.append(lbl, val);
+        const track = document.createElement('div');
+        track.className = 'progress-track';
+        const fill = document.createElement('div');
+        fill.className = 'progress-fill';
+        fill.style.inlineSize = `${o.pct}%`;
+        track.append(fill);
+        wrap.append(row, track);
+        return wrap;
+      });
+    } else {
+      const objRows = [
+        { label: 'Rows Cleared', cur: snapshot.rowsCleared, target: snapshot.targetRows },
+      ];
+      if (snapshot.targetScore > 0) {
+        objRows.push({ label: 'Target Score', cur: snapshot.score, target: snapshot.targetScore });
+      }
+      if (snapshot.targetObstacles > 0) {
+        objRows.push({
+          label: 'Obstacles Broken',
+          cur: snapshot.obstaclesDestroyed,
+          target: snapshot.targetObstacles,
+        });
+      }
+
+      objNodes = objRows.map((o) => {
+        const pct = Math.min(100, Math.round((o.cur / Math.max(1, o.target)) * 100));
+        const wrap = document.createElement('div');
+        wrap.className = `objective-item${pct >= 100 ? ' is-complete' : ''}`;
+
+        const row = document.createElement('div');
+        row.className = 'objective-row';
+        const lbl = document.createElement('span');
+        lbl.textContent = o.label;
+        const val = document.createElement('strong');
+        val.textContent = `${Math.min(o.cur, o.target).toLocaleString()} / ${o.target.toLocaleString()}`;
+        row.append(lbl, val);
+
+        const track = document.createElement('div');
+        track.className = 'progress-track';
+        const fill = document.createElement('div');
+        fill.className = 'progress-fill';
+        fill.style.inlineSize = `${pct}%`;
+        track.append(fill);
+
+        wrap.append(row, track);
+        return wrap;
       });
     }
-
-    const objNodes = objRows.map((o) => {
-      const pct = Math.min(100, Math.round((o.cur / Math.max(1, o.target)) * 100));
-      const wrap = document.createElement('div');
-      wrap.className = `objective-item${pct >= 100 ? ' is-complete' : ''}`;
-
-      const row = document.createElement('div');
-      row.className = 'objective-row';
-      const lbl = document.createElement('span');
-      lbl.textContent = o.label;
-      const val = document.createElement('strong');
-      val.textContent = `${Math.min(o.cur, o.target).toLocaleString()} / ${o.target.toLocaleString()}`;
-      row.append(lbl, val);
-
-      const track = document.createElement('div');
-      track.className = 'progress-track';
-      const fill = document.createElement('div');
-      fill.className = 'progress-fill';
-      fill.style.inlineSize = `${pct}%`;
-      track.append(fill);
-
-      wrap.append(row, track);
-      return wrap;
-    });
     this.els.objectivesList.replaceChildren(...objNodes);
 
     // Timer (Level 2)

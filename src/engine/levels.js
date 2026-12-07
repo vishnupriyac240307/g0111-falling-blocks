@@ -550,6 +550,63 @@ export const LEVELS = Object.freeze([
 
 export const MAX_LEVEL = LEVELS.length;
 
+export const ENDLESS_CONFIG = Object.freeze({
+  id: 0,
+  code: 'ENDLESS',
+  name: 'Endless Survival',
+  subtitle: 'Infinite Wave Marathon',
+  difficulty: 'Survival',
+  theme: 'storm',
+  accentColor: '#00f0ff',
+  secondaryColor: '#ff2a85',
+  description:
+    'Survive as many escalating waves as possible. Speed climbs every 8 rows, specials stay active, and complex storm shapes join at Wave 3!',
+  features: [
+    'Infinite survival waves (speed scales every 8 rows)',
+    'All 4 tactical Special Blocks enabled',
+    'Periodic Endless Surge & Laser Restricted Zones',
+    'Complex pentomino shapes unlock at Wave 3+',
+  ],
+  objectives: { rows: 0, score: 0, obstacles: 0, timeLimitSeconds: 0 },
+  baseDropMs: 640,
+  minDropMs: 115,
+  speedStepMsPerRow: 11,
+  allowComplexShapes: false,
+  specialChance: 0.28,
+  specialWarmup: 2,
+  guaranteedBreakerEvery: 0,
+  specialWeights: {
+    [SPECIAL_TYPES.BOMB]: 32,
+    [SPECIAL_TYPES.LIGHTNING]: 26,
+    [SPECIAL_TYPES.RAINBOW]: 26,
+    [SPECIAL_TYPES.HEAVY]: 16,
+  },
+  initialObstacles: [],
+  speedSurge: {
+    intervalSeconds: 26,
+    durationSeconds: 6.5,
+    multiplier: 1.55,
+    label: 'ENDLESS SURGE',
+  },
+  restrictedZones: {
+    intervalSeconds: 28,
+    warningSeconds: 2.6,
+    activeSeconds: 7,
+    columnPatterns: [
+      [0],
+      [9],
+      [0, 9],
+    ],
+  },
+  stormWaves: null,
+  completionBonus: 0,
+  introTip:
+    'Use Hold (C) to bank Bomb or Rainbow blocks for emergencies, and watch the 3-piece Next Queue to chain combos!',
+  stageClue:
+    'Keep the stack flat, bank emergency Special Blocks in your Hold pocket (C), and chain consecutive row clears for up to 5x score multipliers.',
+});
+
 export function getLevelConfig(levelNumber) {
+  if (levelNumber === 0) return ENDLESS_CONFIG;
   return LEVELS.find((lvl) => lvl.id === levelNumber) ?? LEVELS[0];
 }

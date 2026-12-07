@@ -17,6 +17,10 @@
         <span class="brand-tag">ARCADE SYSTEM</span>
       </div>
       <div class="topbar-actions">
+        <div class="best-pill" aria-label="Endless survival best score">
+          <span class="pill-label">ENDLESS</span>
+          <strong id="menu-endless-best" class="pill-value">0</strong>
+        </div>
         <div class="best-pill" aria-label="All-time high score">
           <span class="pill-label">BEST SCORE</span>
           <strong id="menu-best-score" class="pill-value">0</strong>
@@ -50,7 +54,10 @@
           <button id="play-btn" type="button" class="btn btn-primary btn-lg">
             Play Arcade
           </button>
-          <button id="how-to-play-btn" type="button" class="btn btn-secondary btn-lg">
+          <button id="endless-btn" type="button" class="btn btn-secondary btn-lg">
+            Endless Survival
+          </button>
+          <button id="how-to-play-btn" type="button" class="btn btn-ghost btn-lg">
             How to Play
           </button>
         </div>
@@ -184,12 +191,29 @@
         </div>
 
         <div class="hud-card next-card">
-          <div class="next-head">
-            <h2 class="hud-card-title">Next Block</h2>
-            <span id="next-type-badge" class="next-badge">STANDARD</span>
-          </div>
-          <div class="next-canvas-wrap">
-            <canvas id="next-canvas" class="next-canvas" aria-label="Next falling block preview"></canvas>
+          <div class="pocket-grid">
+            <div class="pocket-col">
+              <div class="next-head">
+                <h2 class="hud-card-title">Hold (C)</h2>
+                <span id="hold-status-badge" class="next-badge">READY</span>
+              </div>
+              <button type="button" id="hold-pocket-btn" class="pocket-btn" data-action="hold" aria-label="Hold or swap current block">
+                <canvas id="hold-canvas" class="hold-canvas" aria-label="Held block preview"></canvas>
+              </button>
+            </div>
+            <div class="pocket-col">
+              <div class="next-head">
+                <h2 class="hud-card-title">Next Queue</h2>
+                <span id="next-type-badge" class="next-badge">STANDARD</span>
+              </div>
+              <div class="next-canvas-wrap">
+                <canvas id="next-canvas" class="next-canvas" aria-label="Next falling block preview"></canvas>
+              </div>
+              <div class="queue-mini-row" aria-label="Upcoming blocks 2 and 3">
+                <canvas id="next-queue-2" class="queue-mini-canvas" aria-label="Second upcoming block"></canvas>
+                <canvas id="next-queue-3" class="queue-mini-canvas" aria-label="Third upcoming block"></canvas>
+              </div>
+            </div>
           </div>
           <p id="special-info-text" class="special-info-text">
             Clear full horizontal rows to score points and charge combos.
@@ -199,14 +223,16 @@
         <div class="hud-card controls-card" aria-label="On-screen arcade controls">
           <h2 class="hud-card-title">Arcade Controls</h2>
           <div class="touch-pad">
+            <button type="button" class="pad-btn pad-rotate" data-action="rotateCCW" aria-label="Rotate Counter-Clockwise">↺</button>
+            <button type="button" class="pad-btn pad-rotate" data-action="rotate" aria-label="Rotate Clockwise">↻</button>
+            <button type="button" class="pad-btn pad-hold" data-action="hold" aria-label="Hold or Swap Block">HOLD</button>
             <button type="button" class="pad-btn" data-action="left" aria-label="Move Left">◀</button>
-            <button type="button" class="pad-btn pad-rotate" data-action="rotate" aria-label="Rotate Block">↻</button>
-            <button type="button" class="pad-btn" data-action="right" aria-label="Move Right">▶</button>
             <button type="button" class="pad-btn" data-action="down" aria-label="Soft Drop">▼</button>
-            <button type="button" class="pad-btn pad-drop" data-action="drop" aria-label="Hard Drop">DROP</button>
+            <button type="button" class="pad-btn" data-action="right" aria-label="Move Right">▶</button>
+            <button type="button" class="pad-btn pad-drop" data-action="drop" aria-label="Hard Drop">HARD DROP</button>
           </div>
           <p class="key-hint">
-            Keys: <kbd>←</kbd><kbd>→</kbd> Move · <kbd>↑</kbd> Rotate · <kbd>↓</kbd> Fast · <kbd>Space</kbd> Drop · <kbd>P</kbd> Pause
+            <kbd>←</kbd><kbd>→</kbd> Move · <kbd>↑</kbd>/<kbd>Z</kbd>/<kbd>X</kbd> Rot/180 · <kbd>C</kbd> Hold · <kbd>Space</kbd> Drop · <kbd>H</kbd> Hint
           </p>
         </div>
       </aside>
@@ -293,7 +319,9 @@
           <h2>Controls</h2>
           <ul class="dialog-list">
             <li><kbd>←</kbd> / <kbd>A</kbd> &amp; <kbd>→</kbd> / <kbd>D</kbd> — Move block horizontally</li>
-            <li><kbd>↑</kbd> / <kbd>W</kbd> — Rotate clockwise (with wall-kick)</li>
+            <li><kbd>↑</kbd> / <kbd>W</kbd> — Rotate clockwise</li>
+            <li><kbd>Z</kbd> / <kbd>Q</kbd> — Rotate counter-clockwise · <kbd>X</kbd> — 180° flip</li>
+            <li><kbd>C</kbd> / <kbd>Shift</kbd> — Hold / Swap block</li>
             <li><kbd>↓</kbd> / <kbd>S</kbd> — Soft drop (accelerate fall)</li>
             <li><kbd>Space</kbd> — Hard drop (instant lock)</li>
             <li><kbd>H</kbd> — Show stage clue &amp; target hint</li>

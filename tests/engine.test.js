@@ -330,3 +330,68 @@ test('Hint advisor detects row clears, obstacle targets, and leaves grid unmodif
   assert.ok(evTypes.includes('hardDrop'));
   assert.ok(evTypes.includes('land'));
 });
+
+test('Hold pocket swaps cleanly once per turn and 3-piece queue stays populated', () => {
+  const engine = new GameEngine(1);
+  engine.start();
+  assert.equal(engine.nextQueue.length, 3);
+  const firstActive = engine.activePiece.type;
+  const queuedFirst = engine.nextQueue[0];
+
+  assert.equal(engine.holdPiece(), true);
+  assert.equal(engine.holdType, firstActive);
+  assert.equal(engine.activePiece.type, queuedFirst);
+  assert.equal(engine.nextQueue.length, 3);
+  assert.equal(engine.canHold, false);
+
+  // Second hold before landing must be blocked
+  assert.equal(engine.holdPiece(), false);
+
+  // Landing unlocks hold again and swaps back
+  engine.hardDrop();
+  assert.equal(engine.canHold, true);
+  const nextActive = engine.activePiece.type;
+  assert.equal(engine.holdPiece(), true);
+  assert.equal(engine.activePiece.type, firstActive);
+  assert.equal(engine.holdType, nextActive);
+});
+
+test('Counter-clockwise and 180-degree rotations work with SRS kicks', () => {
+  const engine = new GameEngine(1);
+  engine.start();
+  engine.activePiece = makeTestPiece('T', 0, BUFFER_ROWS + 4);
+
+  assert.equal(engine.rotateCCW(), true);
+  assert.equal(engine.activePiece.rotation, 3);
+
+  assert.equal(engine.rotate180(), true);
+  assert.equal(engine.activePiece.rotation, 1);
+
+  // Wall kick test for CCW against right wall (rotation 3 -> 2 at x = COLS - 2)
+  engine.activePiece.rotation = 3;
+  engine.activePiece.matrix = getMatrixForRotation('T', 3);
+  engine.activePiece.x = COLS - 2;
+  assert.equal(engine.rotateCCW(), true);
+  assert.equal(engine.activePiece.rotation, 2);
+  assert.ok(engine.activePiece.x <= COLS - 3);
+});
+
+test('Endless survival mode scales waves without stopping at level_complete or victory', () => {
+  const engine = new GameEngine(0);
+  engine.start();
+  assert.equal(engine.isEndless, true);
+  assert.equal(engine.getEndlessWave(), 1);
+
+  for (let i = 0; i < 16; i += 1) {
+    const row = TOTAL_ROWS - 1;
+    for (let c = 0; c < COLS - 1; c += 1) fillCell(engine, row, c, 'I');
+    engine.activePiece = makeTestPiece(SPECIAL_TYPES.RAINBOW, COLS - 1, BUFFER_ROWS);
+    engine.hardDrop();
+  }
+
+  assert.equal(engine.status, 'playing');
+  assert.equal(engine.rowsCleared, 16);
+  assert.equal(engine.getEndlessWave(), 3);
+  const hint = computeStageHint(engine);
+  assert.ok(hint.stageClue.includes('Wave 3'));
+});

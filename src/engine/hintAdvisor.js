@@ -38,6 +38,17 @@ function buildStageClue(engine) {
     return `Columns ${colsHuman} are laser-restricted — route pieces into open lanes until the barrier drops.`;
   }
 
+  if (engine.isEndless) {
+    const wave = engine.getEndlessWave();
+    if (engine.holdType === SPECIAL_TYPES.BOMB || engine.holdType === SPECIAL_TYPES.LIGHTNING) {
+      return `Endless Wave ${wave}: You have a ${engine.holdType.toUpperCase()} banked in Hold (C) for emergencies — keep building combos!`;
+    }
+    if (wave >= 3) {
+      return `Endless Wave ${wave}: Complex U/Cross shapes are active. Use Hold (C) and CCW/180 rotations (Z / X) to keep wells clean.`;
+    }
+    return cfg.stageClue;
+  }
+
   if (cfg.stormWaves) {
     const phase = engine.stormState.phaseName;
     if ((phase === 'STORM EYE' || phase === 'CALM CORE') && obsLeft > 0) {

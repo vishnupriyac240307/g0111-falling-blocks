@@ -65,22 +65,42 @@ export const PIECE_MATRICES = Object.freeze({
 export const STANDARD_KEYS = Object.freeze(['I', 'O', 'T', 'S', 'Z', 'J', 'L']);
 export const COMPLEX_KEYS = Object.freeze(['U', 'PLUS']);
 
+function buildKickTable(cwPairs) {
+  const table = {};
+  for (const [key, offsets] of Object.entries(cwPairs)) {
+    table[key] = offsets;
+    const [from, to] = key.split('>');
+    table[`${to}>${from}`] = offsets.map(([dx, dy]) => [-dx, -dy]);
+  }
+  return Object.freeze(table);
+}
+
 /**
  * SRS wall-kick offset tables (dx, dy where +y is down in canvas/grid coords).
+ * Includes both CW and exact inverse CCW transitions.
  */
-const JLSTZ_KICKS = Object.freeze({
+const JLSTZ_KICKS = buildKickTable({
   '0>1': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
   '1>2': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
   '2>3': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
   '3>0': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
 });
 
-const I_KICKS = Object.freeze({
+const I_KICKS = buildKickTable({
   '0>1': [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]],
   '1>2': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]],
   '2>3': [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]],
   '3>0': [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]],
 });
+
+const ROTATE_180_KICKS = Object.freeze([
+  [0, 0],
+  [0, -1],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -2],
+]);
 
 export function rotateMatrixCW(matrix) {
   const n = matrix.length;
@@ -106,6 +126,9 @@ export function getMatrixForRotation(type, rotationIndex) {
 export function getWallKicks(type, fromRot, toRot) {
   if (type === 'O' || type === SPECIAL_TYPES.BOMB || type === SPECIAL_TYPES.LIGHTNING || type === SPECIAL_TYPES.RAINBOW) {
     return [[0, 0]];
+  }
+  if (((toRot - fromRot + 4) % 4) === 2) {
+    return ROTATE_180_KICKS;
   }
   const key = `${fromRot}>${toRot}`;
   if (type === 'I') {

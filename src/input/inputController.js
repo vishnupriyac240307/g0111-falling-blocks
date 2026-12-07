@@ -73,6 +73,10 @@ export class InputController {
       this.onAction('softDropStart');
     } else if (action === 'rotate') {
       this.onAction('rotate');
+    } else if (action === 'rotateCCW') {
+      this.onAction('rotateCCW');
+    } else if (action === 'hold') {
+      this.onAction('hold');
     } else if (action === 'drop') {
       this.onAction('hardDrop');
     }
@@ -167,6 +171,27 @@ export class InputController {
       e.preventDefault();
       if (e.repeat) return;
       this.onAction('rotate');
+      return;
+    }
+
+    if (key === 'z' || key === 'q') {
+      e.preventDefault();
+      if (e.repeat) return;
+      this.onAction('rotateCCW');
+      return;
+    }
+
+    if (key === 'x') {
+      e.preventDefault();
+      if (e.repeat) return;
+      this.onAction('rotate180');
+      return;
+    }
+
+    if (key === 'c' || e.key === 'Shift') {
+      e.preventDefault();
+      if (e.repeat) return;
+      this.onAction('hold');
       return;
     }
 

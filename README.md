@@ -4,9 +4,10 @@ A polished 2D neon arcade falling-block puzzle game built with HTML5, CSS3, Java
 
 ## Features
 
-- **10 Distinct Playable Arenas** with escalating rules, hazards, visual themes, and win conditions.
+- **10 Distinct Playable Arenas + Endless Survival Mode** with escalating rules, hazards, visual themes, and wave progression.
 - **5 Tactical Special Blocks** (Bomb, Lightning, Rainbow, Heavy, and Armored Obstacle) with unique mechanics, particle effects, and screen-shake feedback.
-- **Responsive Dual Input**: Keyboard with smooth DAS/ARR horizontal repeat and anti-repeat rotation/hard-drop guards, plus clickable/touch on-screen arcade controls.
+- **Hold Pocket & 3-Piece Next Queue** for strategic piece banking and combo planning.
+- **Responsive Dual Input**: Keyboard with smooth DAS/ARR horizontal repeat, CW/CCW/180° SRS rotations, anti-repeat guards, and clickable/touch on-screen arcade controls.
 - **Synthesized Web Audio**: Zero-dependency procedural SFX for every action plus adaptive synthwave background music with mute and volume controls.
 - **Local Persistence**: Tracks all-time high score, per-level best scores, completed stages, and player preferences in `localStorage`.
 
@@ -46,6 +47,9 @@ A polished 2D neon arcade falling-block puzzle game built with HTML5, CSS3, Java
 | Move Left | `←` or `A` | `◀` |
 | Move Right | `→` or `D` | `▶` |
 | Rotate Clockwise | `↑` or `W` | `↻` |
+| Rotate Counter-Clockwise | `Z` or `Q` | `↺` |
+| 180° Flip | `X` | — |
+| Hold / Swap Piece | `C` or `Shift` | `HOLD` / Hold Pocket |
 | Soft Drop (Accelerate) | `↓` or `S` | `▼` |
 | Hard Drop (Instant Lock) | `Space` | `DROP` |
 | Stage Clue & Target Hint | `H` | `Hint (H)` / `Clue (H)` |

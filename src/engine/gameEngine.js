@@ -9,7 +9,7 @@ import {
   TOTAL_ROWS,
   VISIBLE_ROWS,
 } from './constants.js';
-import { getLevelConfig, MAX_LEVEL } from './levels.js';
+import { ENDLESS_CONFIG, getLevelConfig, MAX_LEVEL } from './levels.js';
 import {
   getMatrixForRotation,
   getWallKicks,
@@ -28,8 +28,9 @@ export class GameEngine {
     this.loadLevel(levelNumber);
   }
 
-  loadLevel(levelNumber) {
-    this.levelConfig = getLevelConfig(levelNumber);
+  loadLevel(levelNumber, { endless = false } = {}) {
+    this.isEndless = Boolean(endless) || levelNumber === 0;
+    this.levelConfig = this.isEndless ? ENDLESS_CONFIG : getLevelConfig(levelNumber);
     this.level = this.levelConfig.id;
     this.grid = createEmptyGrid();
     this.generator = new PieceGenerator(this.levelConfig, this.rng);
@@ -49,7 +50,9 @@ export class GameEngine {
     this.gameOverReason = '';
 
     this.activePiece = null;
-    this.nextType = null;
+    this.nextQueue = [];
+    this.holdType = null;
+    this.canHold = true;
     this.gravityAccumMs = 0;
     this.lockTimerMs = 0;
     this.lockResets = 0;
@@ -97,8 +100,45 @@ export class GameEngine {
       }
     }
 
-    this.nextType = this.generator.next(this.countActiveObstacles());
+    this.refillNextQueue();
     this.events = [];
+  }
+
+  get nextType() {
+    return this.nextQueue[0] ?? null;
+  }
+
+  set nextType(val) {
+    if (val === null || val === undefined) return;
+    if (this.nextQueue.length === 0) {
+      this.nextQueue = [val];
+    } else {
+      this.nextQueue[0] = val;
+    }
+  }
+
+  getEndlessWave() {
+    return 1 + Math.floor(this.rowsCleared / 8);
+  }
+
+  refillNextQueue() {
+    if (this.isEndless) {
+      this.generator.levelConfig = {
+        ...this.levelConfig,
+        allowComplexShapes: this.getEndlessWave() >= 3,
+      };
+    }
+    const obstaclesCount = this.countActiveObstacles();
+    while (this.nextQueue.length < 3) {
+      this.nextQueue.push(this.generator.next(obstaclesCount));
+    }
+  }
+
+  consumeNextType() {
+    this.refillNextQueue();
+    const next = this.nextQueue.shift();
+    this.refillNextQueue();
+    return next;
   }
 
   start() {
@@ -202,9 +242,11 @@ export class GameEngine {
   }
 
   spawnNextPiece() {
-    const type = this.nextType ?? this.generator.next(this.countActiveObstacles());
-    this.nextType = this.generator.next(this.countActiveObstacles());
+    const type = this.consumeNextType();
+    return this.spawnPieceOfType(type);
+  }
 
+  spawnPieceOfType(type) {
     const matrix = getMatrixForRotation(type, 0);
     const spawnX = Math.floor((COLS - matrix[0].length) / 2);
     // Spawn just above or inside buffer rows so visible row 0 is clear
@@ -233,6 +275,26 @@ export class GameEngine {
     if (piece.special) {
       this.emit('specialSpawned', { specialType: piece.type });
     }
+    return true;
+  }
+
+  holdPiece() {
+    if (this.status !== 'playing' || !this.activePiece || !this.canHold) {
+      return false;
+    }
+    const outgoingType = this.activePiece.type;
+    const incomingType = this.holdType;
+    this.holdType = outgoingType;
+    this.canHold = false;
+    this.softDropping = false;
+
+    if (incomingType) {
+      this.spawnPieceOfType(incomingType);
+    } else {
+      this.spawnNextPiece();
+    }
+
+    this.emit('hold', { heldType: outgoingType, activeType: this.activePiece?.type ?? null });
     return true;
   }
 
@@ -307,10 +369,10 @@ export class GameEngine {
     return this.moveHorizontal(1);
   }
 
-  rotateCW() {
+  rotateBySteps(steps) {
     if (this.status !== 'playing' || !this.activePiece) return false;
     const fromRot = this.activePiece.rotation;
-    const toRot = (fromRot + 1) % 4;
+    const toRot = (fromRot + steps) % 4;
     const rotatedMatrix = getMatrixForRotation(this.activePiece.type, toRot);
     const kicks = getWallKicks(this.activePiece.type, fromRot, toRot);
 
@@ -329,6 +391,18 @@ export class GameEngine {
       }
     }
     return false;
+  }
+
+  rotateCW() {
+    return this.rotateBySteps(1);
+  }
+
+  rotateCCW() {
+    return this.rotateBySteps(3);
+  }
+
+  rotate180() {
+    return this.rotateBySteps(2);
   }
 
   softDropStep() {
@@ -419,6 +493,7 @@ export class GameEngine {
 
     this.activePiece = null;
     this.softDropping = false;
+    this.canHold = true;
 
     // Top-out if piece settled completely in the hidden buffer zone
     if (!anyVisible) {
@@ -708,6 +783,7 @@ export class GameEngine {
   }
 
   checkLevelObjectives() {
+    if (this.isEndless) return false;
     const obj = this.levelConfig.objectives;
     const rowsOk = this.rowsCleared >= obj.rows;
     const scoreOk = this.score >= obj.score;
@@ -894,6 +970,11 @@ export class GameEngine {
       comboMultiplier: this.getComboMultiplier(),
       speedFactor: this.getSpeedDisplayFactor(),
       nextType: this.nextType,
+      nextQueue: [...this.nextQueue],
+      holdType: this.holdType,
+      canHold: this.canHold,
+      isEndless: this.isEndless,
+      endlessWave: this.isEndless ? this.getEndlessWave() : 0,
       activeType: this.activePiece?.type ?? null,
       surgeActive: this.surgeState.active,
       surgeLabel: this.surgeState.label,

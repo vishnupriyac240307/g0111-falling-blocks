@@ -813,15 +813,61 @@
   .next-canvas-wrap {
     display: grid;
     place-items: center;
-    padding: 0.4rem;
+    padding: 0.3rem;
     border-radius: var(--radius-sm);
     background: rgba(5, 9, 24, 0.85);
     border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
+  .pocket-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 0.6rem;
+    align-items: start;
+  }
+
+  .pocket-col {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .pocket-btn {
+    display: grid;
+    place-items: center;
+    padding: 0.3rem;
+    border-radius: var(--radius-sm);
+    background: rgba(5, 9, 24, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    cursor: pointer;
+    transition: border-color 0.14s ease;
+  }
+
+  .pocket-btn:hover {
+    border-color: var(--neon-cyan);
+  }
+
+  .hold-canvas {
+    inline-size: 90px;
+    block-size: 68px;
+  }
+
   .next-canvas {
-    inline-size: 112px;
-    block-size: 92px;
+    inline-size: 108px;
+    block-size: 68px;
+  }
+
+  .queue-mini-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+  }
+
+  .queue-mini-canvas {
+    inline-size: 100%;
+    block-size: 48px;
+    border-radius: 6px;
+    background: rgba(5, 9, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.07);
   }
 
   .special-info-text {
@@ -860,8 +906,16 @@
     color: #efd4ff;
   }
 
+  .pad-hold {
+    border-color: rgba(0, 255, 170, 0.55);
+    color: var(--neon-mint);
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    letter-spacing: 0.06em;
+  }
+
   .pad-drop {
-    grid-column: span 2;
+    grid-column: span 3;
     border-color: rgba(255, 230, 0, 0.6);
     background: rgba(255, 230, 0, 0.15);
     color: var(--neon-yellow);

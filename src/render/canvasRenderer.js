@@ -13,14 +13,18 @@ import { getMatrixForRotation } from '../engine/pieces.js';
  * ghost preview, restricted zone lasers, next-piece preview, and menu starfield.
  */
 export class CanvasRenderer {
-  constructor({ boardCanvas, nextCanvas, bgCanvas, effects }) {
+  constructor({ boardCanvas, nextCanvas, queueCanvases = [], holdCanvas = null, bgCanvas, effects }) {
     this.boardCanvas = boardCanvas;
     this.nextCanvas = nextCanvas;
+    this.queueCanvases = queueCanvases.filter(Boolean);
+    this.holdCanvas = holdCanvas;
     this.bgCanvas = bgCanvas;
     this.effects = effects;
 
     this.boardCtx = boardCanvas.getContext('2d');
     this.nextCtx = nextCanvas.getContext('2d');
+    this.queueCtxs = this.queueCanvases.map((c) => c.getContext('2d'));
+    this.holdCtx = holdCanvas ? holdCanvas.getContext('2d') : null;
     this.bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
 
     this.cellSize = 30;
@@ -60,12 +64,14 @@ export class CanvasRenderer {
     this.boardCanvas.height = Math.round(cssH * dpr);
     this.boardCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Next piece preview canvas
-    const nextW = this.nextCanvas.clientWidth || 120;
-    const nextH = this.nextCanvas.clientHeight || 110;
-    this.nextCanvas.width = Math.round(nextW * dpr);
-    this.nextCanvas.height = Math.round(nextH * dpr);
-    this.nextCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Next piece + queue + hold preview canvases
+    this.sizePreviewCanvas(this.nextCanvas, this.nextCtx, 112, 88, dpr);
+    this.queueCanvases.forEach((canvas, idx) => {
+      this.sizePreviewCanvas(canvas, this.queueCtxs[idx], 76, 56, dpr);
+    });
+    if (this.holdCanvas && this.holdCtx) {
+      this.sizePreviewCanvas(this.holdCanvas, this.holdCtx, 96, 70, dpr);
+    }
 
     // Background ambient canvas
     if (this.bgCanvas && this.bgCtx) {
@@ -75,6 +81,14 @@ export class CanvasRenderer {
       this.bgCanvas.height = Math.round(bh * dpr);
       this.bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+  }
+
+  sizePreviewCanvas(canvas, ctx, fallbackW, fallbackH, dpr) {
+    const w = canvas.clientWidth || fallbackW;
+    const h = canvas.clientHeight || fallbackH;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   renderAmbientBackground(dtMs, activeTheme = 'neon', reducedMotion = false) {
@@ -184,8 +198,20 @@ export class CanvasRenderer {
 
     ctx.restore();
 
-    // 8. Next Piece Preview
-    this.renderNextPreview(engine.nextType);
+    // 8. Next Queue & Hold Previews
+    const queue = engine.nextQueue?.length ? engine.nextQueue : [engine.nextType];
+    this.renderPiecePreview(this.nextCanvas, this.nextCtx, queue[0], { maxCell: 22 });
+    this.queueCanvases.forEach((canvas, idx) => {
+      this.renderPiecePreview(canvas, this.queueCtxs[idx], queue[idx + 1] ?? null, {
+        maxCell: 15,
+      });
+    });
+    if (this.holdCanvas && this.holdCtx) {
+      this.renderPiecePreview(this.holdCanvas, this.holdCtx, engine.holdType, {
+        maxCell: 18,
+        dimmed: !engine.canHold,
+      });
+    }
   }
 
   drawArenaBackdrop(ctx, w, h, cell, engine, reducedMotion) {
@@ -522,16 +548,14 @@ export class CanvasRenderer {
     ctx.restore();
   }
 
-  renderNextPreview(nextType) {
-    const ctx = this.nextCtx;
-    const w = this.nextCanvas.clientWidth || 120;
-    const h = this.nextCanvas.clientHeight || 110;
+  renderPiecePreview(canvas, ctx, pieceType, { maxCell = 22, dimmed = false } = {}) {
+    const w = canvas.clientWidth || 100;
+    const h = canvas.clientHeight || 76;
     ctx.clearRect(0, 0, w, h);
 
-    if (!nextType) return;
-    const matrix = getMatrixForRotation(nextType, 0);
+    if (!pieceType) return;
+    const matrix = getMatrixForRotation(pieceType, 0);
 
-    // Find tight bounding box of active cells so piece is perfectly centered
     let minR = matrix.length;
     let maxR = -1;
     let minC = matrix[0].length;
@@ -549,10 +573,16 @@ export class CanvasRenderer {
 
     const spanC = maxC - minC + 1;
     const spanR = maxR - minR + 1;
-    const cell = Math.min(24, Math.floor((w - 20) / Math.max(spanC, 2)), Math.floor((h - 20) / Math.max(spanR, 2)));
+    const cell = Math.min(
+      maxCell,
+      Math.floor((w - 14) / Math.max(spanC, 2)),
+      Math.floor((h - 14) / Math.max(spanR, 2)),
+    );
     const offsetX = (w - spanC * cell) / 2;
     const offsetY = (h - spanR * cell) / 2;
 
+    ctx.save();
+    if (dimmed) ctx.globalAlpha = 0.45;
     for (let r = minR; r <= maxR; r += 1) {
       for (let c = minC; c <= maxC; c += 1) {
         if (!matrix[r][c]) continue;
@@ -561,10 +591,11 @@ export class CanvasRenderer {
           offsetX + (c - minC) * cell,
           offsetY + (r - minR) * cell,
           cell,
-          nextType,
-          { active: true },
+          pieceType,
+          { active: !dimmed },
         );
       }
     }
+    ctx.restore();
   }
 }

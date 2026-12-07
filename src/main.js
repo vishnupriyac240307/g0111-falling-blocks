@@ -1,7 +1,7 @@
 import { BUFFER_ROWS } from './engine/constants.js';
 import { GameEngine } from './engine/gameEngine.js';
 import { computeStageHint } from './engine/hintAdvisor.js';
-import { getLevelConfig, MAX_LEVEL } from './engine/levels.js';
+import { ENDLESS_CONFIG, getLevelConfig, MAX_LEVEL } from './engine/levels.js';
 import {
   loadSaveData,
   recordLevelResult,
@@ -26,11 +26,16 @@ class GameApp {
 
     this.boardCanvas = document.getElementById('board-canvas');
     this.nextCanvas = document.getElementById('next-canvas');
+    this.queue2Canvas = document.getElementById('next-queue-2');
+    this.queue3Canvas = document.getElementById('next-queue-3');
+    this.holdCanvas = document.getElementById('hold-canvas');
     this.bgCanvas = document.getElementById('bg-canvas');
 
     this.renderer = new CanvasRenderer({
       boardCanvas: this.boardCanvas,
       nextCanvas: this.nextCanvas,
+      queueCanvases: [this.queue2Canvas, this.queue3Canvas],
+      holdCanvas: this.holdCanvas,
       bgCanvas: this.bgCanvas,
       effects: this.effects,
     });
@@ -43,6 +48,7 @@ class GameApp {
 
     this.ui = new UIController({
       onStartCampaign: () => this.prepareLevel(1),
+      onStartEndless: () => this.prepareEndless(),
       onSelectLevel: (levelId) => this.prepareLevel(levelId),
       onConfirmLaunchLevel: () => this.launchCurrentLevel(),
       onRestartLevel: () => this.restartCurrentLevel(),
@@ -113,23 +119,39 @@ class GameApp {
     this.ui.openLevelIntro(cfg);
   }
 
+  prepareEndless() {
+    this.sound.ensureContext();
+    this.inGameView = true;
+    this.effects.clear();
+    this.clearHintTarget();
+    this.engine.loadLevel(0, { endless: true });
+    this.ui.showGame();
+    this.renderer.resize();
+    this.sound.setMusicLevel(0);
+    this.ui.resetHintForLevel(ENDLESS_CONFIG);
+    this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.endlessBestScore);
+    this.ui.openLevelIntro(ENDLESS_CONFIG);
+  }
+
   launchCurrentLevel() {
     this.sound.ensureContext();
     this.clearHintTarget();
     this.engine.start();
     this.sound.startMusic(this.engine.level);
-    this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
+    const bestRef = this.engine.isEndless ? this.saveData.endlessBestScore : this.saveData.bestScore;
+    this.ui.updateHud(this.engine.getHudSnapshot(), bestRef);
   }
 
   restartCurrentLevel() {
     this.effects.clear();
     this.clearHintTarget();
-    this.engine.loadLevel(this.engine.level);
+    this.engine.loadLevel(this.engine.level, { endless: this.engine.isEndless });
     this.engine.start();
     this.sound.setMusicLevel(this.engine.level);
     this.sound.startMusic(this.engine.level);
-    this.ui.resetHintForLevel(getLevelConfig(this.engine.level));
-    this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
+    this.ui.resetHintForLevel(this.engine.isEndless ? ENDLESS_CONFIG : getLevelConfig(this.engine.level));
+    const bestRef = this.engine.isEndless ? this.saveData.endlessBestScore : this.saveData.bestScore;
+    this.ui.updateHud(this.engine.getHudSnapshot(), bestRef);
   }
 
   clearHintTarget() {
@@ -215,6 +237,15 @@ class GameApp {
       case 'rotate':
         this.engine.rotateCW();
         break;
+      case 'rotateCCW':
+        this.engine.rotateCCW();
+        break;
+      case 'rotate180':
+        this.engine.rotate180();
+        break;
+      case 'hold':
+        this.engine.holdPiece();
+        break;
       case 'softDropStart':
         this.engine.setSoftDrop(true);
         break;
@@ -244,6 +275,10 @@ class GameApp {
           break;
         case 'rotate':
           this.sound.playRotate();
+          break;
+        case 'hold':
+          this.sound.playHold();
+          this.clearHintTarget();
           break;
         case 'land':
           this.sound.playLand(ev.pieceType === 'heavy');
@@ -436,6 +471,7 @@ class GameApp {
             score: snap.score,
             rowsCleared: snap.rowsCleared,
             completed: false,
+            endless: snap.isEndless,
           });
           this.ui.openGameOver(snap, ev.reason);
           break;
@@ -476,7 +512,8 @@ class GameApp {
 
       this.effects.update(dtMs);
       this.renderer.renderGame(this.engine, dtMs, reducedMotion, this.activeHintTarget);
-      this.ui.updateHud(this.engine.getHudSnapshot(), this.saveData.bestScore);
+      const bestRef = this.engine.isEndless ? this.saveData.endlessBestScore : this.saveData.bestScore;
+      this.ui.updateHud(this.engine.getHudSnapshot(), bestRef);
     }
 
     requestAnimationFrame((ts) => this.loop(ts));

@@ -180,6 +180,10 @@ export class SoundEngine {
     this.playTone({ freq: 880, duration: 0.14, type: 'triangle', gain: 0.2, delay: 0.07 });
   }
 
+  playHold() {
+    this.playTone({ freq: 360, endFreq: 540, duration: 0.08, type: 'sine', gain: 0.16 });
+  }
+
   playSurge() {
     this.playTone({ freq: 240, endFreq: 720, duration: 0.22, type: 'sawtooth', gain: 0.16 });
   }
@@ -220,6 +224,7 @@ export class SoundEngine {
     this.musicStep = 0;
 
     const tempoMsByLevel = {
+      0: 168,
       1: 245, 2: 225, 3: 205, 4: 195, 5: 185,
       6: 175, 7: 170, 8: 162, 9: 155, 10: 145,
     };
@@ -261,7 +266,7 @@ export class SoundEngine {
       [329.63, 440, 523.25, 659.25, 783.99],
     ];
 
-    const tier = Math.min(3, Math.floor((this.currentLevel - 1) / 3));
+    const tier = this.currentLevel === 0 ? 3 : Math.min(3, Math.floor((this.currentLevel - 1) / 3));
     const bass = bassPatterns[tier] ?? bassPatterns[0];
     const arp = arpScales[tier] ?? arpScales[0];
     const step = this.musicStep % 16;
