@@ -782,6 +782,27 @@ export class GameEngine {
     return count;
   }
 
+  computeStageStars() {
+    if (this.isEndless) return 0;
+    const obj = this.levelConfig.objectives;
+    const twoStarScore = Math.max(Math.round(obj.score * 1.3), obj.rows * 220 + obj.obstacles * 180);
+    const threeStarScore = Math.max(Math.round(obj.score * 1.65), obj.rows * 320 + obj.obstacles * 280);
+
+    let stars = 1;
+    if (this.score >= twoStarScore || this.maxCombo >= 2) {
+      stars = 2;
+    }
+    if (
+      stars === 2 &&
+      (this.score >= threeStarScore ||
+        this.maxCombo >= 3 ||
+        (this.remainingMs !== null && this.remainingMs >= 25000))
+    ) {
+      stars = 3;
+    }
+    return stars;
+  }
+
   checkLevelObjectives() {
     if (this.isEndless) return false;
     const obj = this.levelConfig.objectives;
@@ -791,12 +812,14 @@ export class GameEngine {
 
     if (rowsOk && scoreOk && obstaclesOk) {
       this.score += this.levelConfig.completionBonus;
+      const stars = this.computeStageStars();
       if (this.level === MAX_LEVEL) {
         this.status = 'victory';
         this.emit('victory', {
           level: this.level,
           score: this.score,
           bonus: this.levelConfig.completionBonus,
+          stars,
         });
       } else {
         this.status = 'level_complete';
@@ -804,6 +827,7 @@ export class GameEngine {
           level: this.level,
           score: this.score,
           bonus: this.levelConfig.completionBonus,
+          stars,
         });
       }
       return true;

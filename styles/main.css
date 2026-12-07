@@ -465,6 +465,12 @@
     font-family: var(--font-mono);
   }
 
+  .card-stars {
+    color: var(--neon-yellow);
+    letter-spacing: 0.1em;
+    font-size: 0.88rem;
+  }
+
   /* GAMEPLAY SCREEN */
   .game-screen {
     min-block-size: 100dvh;

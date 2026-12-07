@@ -444,8 +444,9 @@ class GameApp {
             score: snap.score,
             rowsCleared: snap.rowsCleared,
             completed: true,
+            stars: ev.stars ?? 1,
           });
-          this.ui.openLevelComplete(snap, ev.bonus);
+          this.ui.openLevelComplete(snap, ev.bonus, ev.stars ?? 1);
           break;
         }
         case 'victory': {
@@ -456,10 +457,11 @@ class GameApp {
             score: snap.score,
             rowsCleared: snap.rowsCleared,
             completed: true,
+            stars: ev.stars ?? 3,
           });
           this.victoryFireworkTimer = 0;
           this.effects.spawnFirework(this.renderer.boardWidth, this.renderer.boardHeight);
-          this.ui.openVictory(snap, this.saveData.bestScore);
+          this.ui.openVictory(snap, this.saveData.bestScore, ev.stars ?? 3);
           break;
         }
         case 'gameOver': {

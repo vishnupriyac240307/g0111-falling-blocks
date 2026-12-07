@@ -6,11 +6,16 @@ const defaultLevelScores = Object.fromEntries(
   Array.from({ length: MAX_LEVEL }, (_, i) => [i + 1, 0]),
 );
 
+const defaultLevelStars = Object.fromEntries(
+  Array.from({ length: MAX_LEVEL }, (_, i) => [i + 1, 0]),
+);
+
 const DEFAULT_SAVE = {
   bestScore: 0,
   endlessBestScore: 0,
   endlessBestRows: 0,
   levelBestScores: defaultLevelScores,
+  levelStars: defaultLevelStars,
   completedLevels: [],
   totalRowsCleared: 0,
   settings: {
@@ -48,6 +53,10 @@ export function loadSaveData() {
         ...DEFAULT_SAVE.levelBestScores,
         ...(parsed.levelBestScores ?? {}),
       },
+      levelStars: {
+        ...DEFAULT_SAVE.levelStars,
+        ...(parsed.levelStars ?? {}),
+      },
       completedLevels: Array.isArray(parsed.completedLevels)
         ? parsed.completedLevels.filter((n) => Number.isInteger(n) && n >= 1 && n <= MAX_LEVEL)
         : [],
@@ -73,7 +82,7 @@ export function writeSaveData(data) {
   }
 }
 
-export function recordLevelResult({ levelId, score, rowsCleared, completed, endless = false }) {
+export function recordLevelResult({ levelId, score, rowsCleared, completed, endless = false, stars = 0 }) {
   const save = loadSaveData();
   if (score > save.bestScore) {
     save.bestScore = score;
@@ -85,6 +94,9 @@ export function recordLevelResult({ levelId, score, rowsCleared, completed, endl
   } else {
     if (score > (save.levelBestScores[levelId] ?? 0)) {
       save.levelBestScores[levelId] = score;
+    }
+    if (completed && stars > (save.levelStars[levelId] ?? 0)) {
+      save.levelStars[levelId] = Math.min(3, stars);
     }
     if (completed && !save.completedLevels.includes(levelId)) {
       save.completedLevels.push(levelId);

@@ -395,3 +395,20 @@ test('Endless survival mode scales waves without stopping at level_complete or v
   const hint = computeStageHint(engine);
   assert.ok(hint.stageClue.includes('Wave 3'));
 });
+
+test('Stage star rating grades 1 to 3 stars based on score and combo', () => {
+  const e1 = new GameEngine(1);
+  e1.start();
+  e1.rowsCleared = 6;
+  e1.score = 600;
+  e1.maxCombo = 1;
+  assert.equal(e1.computeStageStars(), 1);
+
+  e1.maxCombo = 2;
+  e1.score = 1500;
+  assert.equal(e1.computeStageStars(), 2);
+
+  e1.maxCombo = 3;
+  e1.score = 2600;
+  assert.equal(e1.computeStageStars(), 3);
+});

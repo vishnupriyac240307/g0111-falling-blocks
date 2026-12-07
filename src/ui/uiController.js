@@ -317,9 +317,16 @@ export class UIController {
       meta.className = 'level-card-meta';
       const isDone = saveData.completedLevels.includes(lvl.id);
       const best = saveData.levelBestScores[lvl.id] ?? 0;
+      const stars = saveData.levelStars?.[lvl.id] ?? 0;
 
       const statusSpan = document.createElement('span');
-      statusSpan.textContent = isDone ? '✓ Cleared' : `Target: ${lvl.objectives.rows} rows`;
+      if (isDone && stars > 0) {
+        statusSpan.className = 'card-stars';
+        statusSpan.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
+        statusSpan.setAttribute('aria-label', `${stars} of 3 stars`);
+      } else {
+        statusSpan.textContent = isDone ? '✓ Cleared' : `Target: ${lvl.objectives.rows} rows`;
+      }
 
       const bestSpan = document.createElement('span');
       bestSpan.append('Best: ');
@@ -393,13 +400,14 @@ export class UIController {
     this.openDialog(this.els.pauseDialog);
   }
 
-  openLevelComplete(snapshot, bonus) {
+  openLevelComplete(snapshot, bonus, stars = 1) {
+    const starsStr = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
     this.els.completeSubtitle.textContent = `${snapshot.levelCode}: ${snapshot.levelName} Cleared (+${bonus} Stage Bonus)`;
     this.renderSummaryTiles(this.els.completeStats, [
+      ['STAGE RATING', starsStr],
       ['TOTAL SCORE', snapshot.score.toLocaleString()],
       ['ROWS CLEARED', `${snapshot.rowsCleared} / ${snapshot.targetRows}`],
       ['MAX COMBO', `${snapshot.maxCombo}x`],
-      ['OBSTACLES BROKEN', String(snapshot.obstaclesDestroyed)],
     ]);
     this.openDialog(this.els.completeDialog);
   }
@@ -418,12 +426,13 @@ export class UIController {
     this.openDialog(this.els.gameOverDialog);
   }
 
-  openVictory(snapshot, bestScore) {
+  openVictory(snapshot, bestScore, stars = 3) {
+    const starsStr = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
     this.renderSummaryTiles(this.els.victoryStats, [
+      ['FINAL RATING', starsStr],
       ['FINAL SCORE', snapshot.score.toLocaleString()],
       ['ALL-TIME BEST', bestScore.toLocaleString()],
       ['ROWS CLEARED', `${snapshot.rowsCleared} / ${snapshot.targetRows}`],
-      ['OBSTACLES SMASHED', String(snapshot.obstaclesDestroyed)],
     ]);
     this.openDialog(this.els.victoryDialog);
   }
