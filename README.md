@@ -9,7 +9,9 @@ A polished 2D neon arcade falling-block puzzle game built with HTML5, CSS3, Java
 - **Hold Pocket & 3-Piece Next Queue** for strategic piece banking and combo planning.
 - **Responsive Dual Input**: Keyboard with smooth DAS/ARR horizontal repeat, CW/CCW/180° SRS rotations, anti-repeat guards, and clickable/touch on-screen arcade controls.
 - **Synthesized Web Audio**: Zero-dependency procedural SFX for every action plus adaptive synthwave background music with mute and volume controls.
-- **Local Persistence**: Tracks all-time high score, per-level best scores, completed stages, and player preferences in `localStorage`.
+- **Local Persistence & Progression**: Tracks all-time & Endless high scores, 1–3 star stage ratings, optional Strict Progression lock, customizable key bindings, and audio/visual preferences in `localStorage`.
+- **Stage Hint Budget & No-Hint Mastery**: 3 tactical hints per stage (with canvas target highlights) plus a `+500` No-Hint Mastery bonus when cleared unaided.
+- **Mobile Touch Gestures & Offline PWA**: Supports direct canvas swipe/tap gestures (`touch-action: none`), shareable score card copy, and offline play via Service Worker (`sw.js`).
 
 ---
 

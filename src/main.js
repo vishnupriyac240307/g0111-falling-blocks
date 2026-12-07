@@ -586,4 +586,7 @@ class GameApp {
 
 window.addEventListener('DOMContentLoaded', () => {
   new GameApp();
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 });

@@ -1,0 +1,17 @@
+{
+  "name": "G0111 – Falling Blocks",
+  "short_name": "G0111 Blocks",
+  "description": "Neon 2D falling-block arcade game with 10 distinct levels, Endless Survival, and tactical Special Blocks.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#040611",
+  "theme_color": "#040611",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
