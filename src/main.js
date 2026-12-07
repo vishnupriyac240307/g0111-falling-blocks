@@ -97,6 +97,7 @@ class GameApp {
     }
     const s = this.saveData.settings;
     this.sound.setSettings(s);
+    this.input.setKeyBindings(s.keyBindings);
     this.renderer.setShowGhost(s.showGhost !== false);
     this.effects.setReducedMotion(Boolean(s.reducedMotion));
     this.ui.syncAudioUI(s);

@@ -3,8 +3,19 @@
  * Implements DAS/ARR horizontal repeat and strict anti-repeat guards on rotate, hard drop, pause, and restart.
  */
 
+import { DEFAULT_KEY_BINDINGS } from '../engine/storage.js';
+
 const DAS_MS = 165;
 const ARR_MS = 48;
+
+const SECONDARY_KEY_MAP = Object.freeze({
+  a: 'left',
+  d: 'right',
+  s: 'down',
+  w: 'rotate',
+  q: 'rotateCCW',
+  shift: 'hold',
+});
 
 export class InputController {
   constructor({ onAction, isGameActive, isModalOpen, onUnlockAudio }) {
@@ -12,6 +23,7 @@ export class InputController {
     this.isGameActive = isGameActive;
     this.isModalOpen = isModalOpen;
     this.onUnlockAudio = onUnlockAudio;
+    this.keyBindings = { ...DEFAULT_KEY_BINDINGS };
 
     this.heldDir = null; // -1 | 1 | null
     this.dasTimerMs = 0;
@@ -23,6 +35,18 @@ export class InputController {
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
     this.handleBlur = this.handleBlur.bind(this);
+  }
+
+  setKeyBindings(bindings) {
+    this.keyBindings = { ...DEFAULT_KEY_BINDINGS, ...(bindings ?? {}) };
+  }
+
+  resolveBoundAction(rawKey) {
+    const key = rawKey.toLowerCase();
+    for (const [action, boundKey] of Object.entries(this.keyBindings)) {
+      if (boundKey === key) return action;
+    }
+    return SECONDARY_KEY_MAP[key] ?? null;
   }
 
   attach(controlButtons = [], boardCanvas = null) {
@@ -197,16 +221,19 @@ export class InputController {
       return;
     }
 
-    if (key === 'h' && !this.isModalOpen() && this.isGameActive()) {
+    if (this.isModalOpen() || !this.isGameActive()) return;
+
+    const boundAction = this.resolveBoundAction(e.code === 'Space' ? ' ' : e.key);
+    if (!boundAction) return;
+
+    if (boundAction === 'hint') {
       if (e.repeat) return;
       e.preventDefault();
       this.onAction('hint');
       return;
     }
 
-    if (this.isModalOpen() || !this.isGameActive()) return;
-
-    if (key === 'arrowleft' || key === 'a') {
+    if (boundAction === 'left') {
       e.preventDefault();
       if (e.repeat) return;
       this.heldDir = -1;
@@ -216,7 +243,7 @@ export class InputController {
       return;
     }
 
-    if (key === 'arrowright' || key === 'd') {
+    if (boundAction === 'right') {
       e.preventDefault();
       if (e.repeat) return;
       this.heldDir = 1;
@@ -226,7 +253,7 @@ export class InputController {
       return;
     }
 
-    if (key === 'arrowdown' || key === 's') {
+    if (boundAction === 'down') {
       e.preventDefault();
       if (!this.softDropHeld) {
         this.softDropHeld = true;
@@ -235,48 +262,18 @@ export class InputController {
       return;
     }
 
-    if (key === 'arrowup' || key === 'w') {
-      e.preventDefault();
-      if (e.repeat) return;
-      this.onAction('rotate');
-      return;
-    }
-
-    if (key === 'z' || key === 'q') {
-      e.preventDefault();
-      if (e.repeat) return;
-      this.onAction('rotateCCW');
-      return;
-    }
-
-    if (key === 'x') {
-      e.preventDefault();
-      if (e.repeat) return;
-      this.onAction('rotate180');
-      return;
-    }
-
-    if (key === 'c' || e.key === 'Shift') {
-      e.preventDefault();
-      if (e.repeat) return;
-      this.onAction('hold');
-      return;
-    }
-
-    if (e.code === 'Space' || key === ' ') {
-      e.preventDefault();
-      if (e.repeat) return;
-      this.onAction('hardDrop');
-    }
+    if (e.repeat) return;
+    e.preventDefault();
+    this.onAction(boundAction);
   }
 
   handleKeyUp(e) {
-    const key = e.key.toLowerCase();
-    if ((key === 'arrowleft' || key === 'a') && this.heldDir === -1) {
+    const boundAction = this.resolveBoundAction(e.code === 'Space' ? ' ' : e.key);
+    if (boundAction === 'left' && this.heldDir === -1) {
       this.heldDir = null;
-    } else if ((key === 'arrowright' || key === 'd') && this.heldDir === 1) {
+    } else if (boundAction === 'right' && this.heldDir === 1) {
       this.heldDir = null;
-    } else if (key === 'arrowdown' || key === 's') {
+    } else if (boundAction === 'down') {
       this.softDropHeld = false;
       this.onAction('softDropEnd');
     }

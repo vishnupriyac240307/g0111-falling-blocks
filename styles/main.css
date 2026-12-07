@@ -1118,6 +1118,47 @@
     color: var(--neon-mint);
   }
 
+  .keybind-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-end: 0.45rem;
+  }
+
+  .keybind-head h2 {
+    margin-block-end: 0;
+  }
+
+  .keybind-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.45rem;
+  }
+
+  .keybind-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.42rem 0.65rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(12, 20, 48, 0.9);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  .keybind-btn.is-listening {
+    border-color: var(--neon-yellow);
+    box-shadow: 0 0 12px rgba(255, 230, 0, 0.35);
+  }
+
+  .keybind-key {
+    font-family: var(--font-mono);
+    color: var(--neon-cyan);
+    font-weight: 700;
+  }
+
   /* RESPONSIVE */
   @media (max-width: 960px) {
     .arcade-layout {

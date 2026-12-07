@@ -11,7 +11,7 @@ import {
 import { GameEngine } from '../src/engine/gameEngine.js';
 import { computeStageHint } from '../src/engine/hintAdvisor.js';
 import { LEVELS, MAX_LEVEL } from '../src/engine/levels.js';
-import { getHighestUnlockedLevel } from '../src/engine/storage.js';
+import { DEFAULT_KEY_BINDINGS, getHighestUnlockedLevel } from '../src/engine/storage.js';
 import { getMatrixForRotation } from '../src/engine/pieces.js';
 
 function fillCell(engine, row, col, type = 'I', extra = {}) {
@@ -442,4 +442,11 @@ test('Hint budget limits hints to 3 per stage and awards +500 No-Hint Mastery bo
   assert.equal(eHinted.consumeHint(), true);
   assert.equal(eHinted.consumeHint(), false);
   assert.equal(eHinted.hintsRemaining, 0);
+});
+
+test('Default key bindings cover all 9 customizable gameplay actions', () => {
+  const expected = ['left', 'right', 'down', 'rotate', 'rotateCCW', 'rotate180', 'hardDrop', 'hold', 'hint'];
+  for (const action of expected) {
+    assert.ok(typeof DEFAULT_KEY_BINDINGS[action] === 'string' && DEFAULT_KEY_BINDINGS[action].length > 0);
+  }
 });

@@ -10,6 +10,18 @@ const defaultLevelStars = Object.fromEntries(
   Array.from({ length: MAX_LEVEL }, (_, i) => [i + 1, 0]),
 );
 
+export const DEFAULT_KEY_BINDINGS = Object.freeze({
+  left: 'arrowleft',
+  right: 'arrowright',
+  down: 'arrowdown',
+  rotate: 'arrowup',
+  rotateCCW: 'z',
+  rotate180: 'x',
+  hardDrop: ' ',
+  hold: 'c',
+  hint: 'h',
+});
+
 const DEFAULT_SAVE = {
   bestScore: 0,
   endlessBestScore: 0,
@@ -25,6 +37,7 @@ const DEFAULT_SAVE = {
     showGhost: true,
     reducedMotion: false,
     strictProgression: false,
+    keyBindings: { ...DEFAULT_KEY_BINDINGS },
   },
 };
 
@@ -65,6 +78,10 @@ export function loadSaveData() {
       settings: {
         ...DEFAULT_SAVE.settings,
         ...(parsed.settings ?? {}),
+        keyBindings: {
+          ...DEFAULT_KEY_BINDINGS,
+          ...(parsed.settings?.keyBindings ?? {}),
+        },
       },
     };
   } catch {

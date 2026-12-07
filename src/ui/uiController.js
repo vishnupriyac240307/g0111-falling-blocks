@@ -1,7 +1,28 @@
 import { PIECE_STYLES, SPECIAL_DESCRIPTIONS } from '../engine/constants.js';
 import { LEVELS } from '../engine/levels.js';
 import { isSpecialPieceType } from '../engine/pieces.js';
-import { getHighestUnlockedLevel } from '../engine/storage.js';
+import { DEFAULT_KEY_BINDINGS, getHighestUnlockedLevel } from '../engine/storage.js';
+
+const KEY_LABELS = Object.freeze({
+  left: 'Move Left',
+  right: 'Move Right',
+  down: 'Soft Drop',
+  rotate: 'Rotate CW',
+  rotateCCW: 'Rotate CCW',
+  rotate180: '180° Flip',
+  hardDrop: 'Hard Drop',
+  hold: 'Hold / Swap',
+  hint: 'Stage Hint',
+});
+
+function formatKeyBadge(key) {
+  if (key === ' ') return 'SPACE';
+  if (key === 'arrowleft') return '←';
+  if (key === 'arrowright') return '→';
+  if (key === 'arrowup') return '↑';
+  if (key === 'arrowdown') return '↓';
+  return key.toUpperCase();
+}
 
 /**
  * Manages DOM screens, HUD bindings, Level Select cards, and native <dialog> modals.
@@ -81,6 +102,7 @@ export class UIController {
       settingGhost: document.getElementById('setting-ghost'),
       settingReducedMotion: document.getElementById('setting-reduced-motion'),
       settingStrictProgression: document.getElementById('setting-strict-progression'),
+      keybindGrid: document.getElementById('keybind-grid'),
       resetFeedback: document.getElementById('reset-feedback'),
     };
 
@@ -219,6 +241,10 @@ export class UIController {
     document.getElementById('reset-progress-btn').addEventListener('click', () => {
       this.callbacks.onResetProgress();
       this.els.resetFeedback.textContent = 'High scores cleared.';
+    });
+    document.getElementById('reset-keys-btn').addEventListener('click', () => {
+      this.callbacks.onSettingsChange({ keyBindings: { ...DEFAULT_KEY_BINDINGS } });
+      this.els.resetFeedback.textContent = 'Key bindings restored to defaults.';
     });
 
     // Keep pause state consistent if user presses Esc on Pause dialog
@@ -375,6 +401,7 @@ export class UIController {
     if (this.els.settingStrictProgression) {
       this.els.settingStrictProgression.checked = Boolean(settings.strictProgression);
     }
+    this.renderKeyBindings(settings.keyBindings ?? DEFAULT_KEY_BINDINGS);
 
     const iconText = muted ? '🔇' : '🔊';
     this.els.menuMuteBtn.setAttribute('aria-pressed', String(muted));
@@ -383,6 +410,50 @@ export class UIController {
 
     this.els.gameMuteBtn.setAttribute('aria-pressed', String(muted));
     this.els.gameMuteBtn.querySelector('.mute-icon').textContent = iconText;
+  }
+
+  renderKeyBindings(bindings) {
+    if (!this.els.keybindGrid) return;
+    const buttons = Object.entries(KEY_LABELS).map(([action, label]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'keybind-btn';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = label;
+      const keySpan = document.createElement('span');
+      keySpan.className = 'keybind-key';
+      keySpan.textContent = formatKeyBadge(bindings[action] ?? DEFAULT_KEY_BINDINGS[action]);
+
+      btn.append(nameSpan, keySpan);
+      btn.addEventListener('click', () => {
+        btn.classList.add('is-listening');
+        keySpan.textContent = 'PRESS KEY';
+
+        const onKey = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          btn.classList.remove('is-listening');
+          if (ev.key === 'Escape') {
+            keySpan.textContent = formatKeyBadge(bindings[action] ?? DEFAULT_KEY_BINDINGS[action]);
+            return;
+          }
+          const normalized = ev.code === 'Space' ? ' ' : ev.key.toLowerCase();
+          if (normalized === 'p' || normalized === 'r') {
+            keySpan.textContent = formatKeyBadge(bindings[action] ?? DEFAULT_KEY_BINDINGS[action]);
+            this.els.resetFeedback.textContent = 'P and R are reserved for Pause/Restart.';
+            return;
+          }
+          const updated = { ...bindings, [action]: normalized };
+          this.callbacks.onSettingsChange({ keyBindings: updated });
+          this.els.resetFeedback.textContent = `${label} bound to ${formatKeyBadge(normalized)}.`;
+        };
+
+        window.addEventListener('keydown', onKey, { once: true, capture: true });
+      });
+      return btn;
+    });
+    this.els.keybindGrid.replaceChildren(...buttons);
   }
 
   showHint(hint, active = true) {
