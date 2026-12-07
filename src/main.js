@@ -82,7 +82,7 @@ class GameApp {
     });
 
     const controlBtns = document.querySelectorAll('[data-action]');
-    this.input.attach(controlBtns);
+    this.input.attach(controlBtns, this.boardCanvas);
 
     this.applySettings(this.saveData.settings, false);
     this.ui.showMenu(this.saveData);

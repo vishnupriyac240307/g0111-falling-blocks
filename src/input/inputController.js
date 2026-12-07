@@ -25,10 +25,14 @@ export class InputController {
     this.handleBlur = this.handleBlur.bind(this);
   }
 
-  attach(controlButtons = []) {
+  attach(controlButtons = [], boardCanvas = null) {
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleBlur);
+
+    if (boardCanvas) {
+      this.attachCanvasGestures(boardCanvas);
+    }
 
     for (const btn of controlButtons) {
       const action = btn.dataset.action;
@@ -45,6 +49,70 @@ export class InputController {
       btn.addEventListener('pointercancel', stopHold);
       btn.addEventListener('pointerleave', stopHold);
     }
+  }
+
+  attachCanvasGestures(canvas) {
+    let gesture = null;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!this.isGameActive() || this.isModalOpen()) return;
+      this.onUnlockAudio?.();
+      canvas.setPointerCapture?.(e.pointerId);
+      gesture = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastStepX: e.clientX,
+        startTime: performance.now(),
+        movedHorizontally: false,
+        softDropping: false,
+      };
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!gesture || gesture.id !== e.pointerId || !this.isGameActive() || this.isModalOpen()) return;
+      const dxStep = e.clientX - gesture.lastStepX;
+      const STEP_PX = 26;
+      if (Math.abs(dxStep) >= STEP_PX) {
+        const steps = Math.trunc(dxStep / STEP_PX);
+        for (let i = 0; i < Math.abs(steps); i += 1) {
+          this.onAction(steps < 0 ? 'left' : 'right');
+        }
+        gesture.lastStepX += steps * STEP_PX;
+        gesture.movedHorizontally = true;
+      }
+
+      const dy = e.clientY - gesture.startY;
+      if (dy > 28 && !gesture.movedHorizontally && !gesture.softDropping) {
+        gesture.softDropping = true;
+        this.onAction('softDropStart');
+      }
+    });
+
+    const endGesture = (e) => {
+      if (!gesture || gesture.id !== e.pointerId) return;
+      const dt = performance.now() - gesture.startTime;
+      const dxTotal = e.clientX - gesture.startX;
+      const dyTotal = e.clientY - gesture.startY;
+
+      if (gesture.softDropping) {
+        this.onAction('softDropEnd');
+      }
+
+      if (this.isGameActive() && !this.isModalOpen()) {
+        if (dyTotal >= 68 && dt < 260 && Math.abs(dxTotal) < 42) {
+          this.onAction('hardDrop');
+        } else if (dyTotal <= -48 && dt < 260 && Math.abs(dxTotal) < 42) {
+          this.onAction('hold');
+        } else if (Math.hypot(dxTotal, dyTotal) < 12 && dt < 240) {
+          this.onAction('rotate');
+        }
+      }
+      gesture = null;
+    };
+
+    canvas.addEventListener('pointerup', endGesture);
+    canvas.addEventListener('pointercancel', endGesture);
   }
 
   triggerPointerDown(action) {
