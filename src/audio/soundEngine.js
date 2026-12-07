@@ -184,6 +184,16 @@ export class SoundEngine {
     this.playTone({ freq: 360, endFreq: 540, duration: 0.08, type: 'sine', gain: 0.16 });
   }
 
+  playCountdownTick(isGo = false) {
+    this.playTone({
+      freq: isGo ? 880 : 440,
+      endFreq: isGo ? 1046.5 : 440,
+      duration: isGo ? 0.2 : 0.09,
+      type: 'triangle',
+      gain: isGo ? 0.24 : 0.16,
+    });
+  }
+
   playSurge() {
     this.playTone({ freq: 240, endFreq: 720, duration: 0.22, type: 'sawtooth', gain: 0.16 });
   }

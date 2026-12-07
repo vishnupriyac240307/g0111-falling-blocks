@@ -45,6 +45,7 @@ class GameApp {
     this.campaignScore = 0;
     this.activeHintTarget = null;
     this.hintTargetTimerMs = 0;
+    this.countdownTimerId = null;
     this.lastFrameTime = performance.now();
 
     this.ui = new UIController({
@@ -150,13 +151,52 @@ class GameApp {
   launchCurrentLevel() {
     this.sound.ensureContext();
     this.clearHintTarget();
-    this.engine.start();
-    this.sound.startMusic(this.engine.level);
-    const bestRef = this.engine.isEndless ? this.saveData.endlessBestScore : this.saveData.bestScore;
-    this.ui.updateHud(this.engine.getHudSnapshot(), bestRef);
+    const useCountdown = this.engine.isEndless || this.engine.level >= 6;
+    if (!useCountdown) {
+      this.ui.setCountdownText('');
+      this.engine.start();
+      this.sound.startMusic(this.engine.level);
+      const bestRef = this.engine.isEndless ? this.saveData.endlessBestScore : this.saveData.bestScore;
+      this.ui.updateHud(this.engine.getHudSnapshot(), bestRef);
+      return;
+    }
+
+    this.cancelCountdown();
+    const steps = ['3', '2', '1', 'GO!'];
+    let idx = 0;
+    const runBeat = () => {
+      if (!this.inGameView) {
+        this.ui.setCountdownText('');
+        return;
+      }
+      const label = steps[idx];
+      this.ui.setCountdownText(label);
+      this.sound.playCountdownTick(label === 'GO!');
+      if (idx === steps.length - 1) {
+        this.engine.start();
+        this.sound.startMusic(this.engine.level);
+        this.countdownTimerId = window.setTimeout(() => {
+          this.ui.setCountdownText('');
+          this.countdownTimerId = null;
+        }, 320);
+        return;
+      }
+      idx += 1;
+      this.countdownTimerId = window.setTimeout(runBeat, 360);
+    };
+    runBeat();
+  }
+
+  cancelCountdown() {
+    if (this.countdownTimerId) {
+      clearTimeout(this.countdownTimerId);
+      this.countdownTimerId = null;
+    }
+    this.ui.setCountdownText('');
   }
 
   restartCurrentLevel() {
+    this.cancelCountdown();
     this.effects.clear();
     this.clearHintTarget();
     this.engine.loadLevel(this.engine.level, { endless: this.engine.isEndless });
@@ -214,6 +254,7 @@ class GameApp {
   }
 
   returnToMenu() {
+    this.cancelCountdown();
     this.inGameView = false;
     this.sound.stopMusic();
     this.effects.clear();
@@ -300,6 +341,7 @@ class GameApp {
           break;
         case 'land':
           this.sound.playLand(ev.pieceType === 'heavy');
+          this.effects.spawnLandingFlash(ev.cells, cell, BUFFER_ROWS);
           this.clearHintTarget();
           break;
         case 'heavyLand':

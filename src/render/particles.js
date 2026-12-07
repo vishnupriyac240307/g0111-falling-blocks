@@ -8,6 +8,7 @@ export class EffectsManager {
     this.shockwaves = [];
     this.bolts = [];
     this.rowFlashes = [];
+    this.cellFlashes = [];
     this.popups = [];
     this.shakeMs = 0;
     this.shakeIntensity = 0;
@@ -23,6 +24,7 @@ export class EffectsManager {
     this.shockwaves = [];
     this.bolts = [];
     this.rowFlashes = [];
+    this.cellFlashes = [];
     this.popups = [];
     this.shakeMs = 0;
     this.shakeIntensity = 0;
@@ -95,6 +97,20 @@ export class EffectsManager {
     });
   }
 
+  spawnLandingFlash(cells, cellSize, offsetRows) {
+    if (this.reducedMotion || !cells?.length) return;
+    for (const c of cells) {
+      if (c.row < offsetRows) continue;
+      this.cellFlashes.push({
+        x: c.col * cellSize,
+        y: (c.row - offsetRows) * cellSize,
+        size: cellSize,
+        life: 0,
+        maxLife: 160,
+      });
+    }
+  }
+
   spawnPopup(x, y, text, color = '#ffe600', scale = 1) {
     this.popups.push({
       x,
@@ -145,6 +161,11 @@ export class EffectsManager {
     this.rowFlashes = this.rowFlashes.filter((f) => {
       f.life += dtMs;
       return f.life < f.maxLife;
+    });
+
+    this.cellFlashes = this.cellFlashes.filter((cf) => {
+      cf.life += dtMs;
+      return cf.life < cf.maxLife;
     });
 
     this.popups = this.popups.filter((pop) => {
@@ -224,6 +245,16 @@ export class EffectsManager {
       ctx.shadowColor = p.color;
       ctx.shadowBlur = 8;
       ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      ctx.restore();
+    }
+
+    // Cell Landing Flashes
+    for (const cf of this.cellFlashes) {
+      const alpha = (1 - cf.life / cf.maxLife) * 0.5;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cf.x + 2, cf.y + 2, cf.size - 4, cf.size - 4);
       ctx.restore();
     }
 

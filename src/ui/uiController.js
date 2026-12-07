@@ -71,6 +71,7 @@ export class UIController {
       specialCallout: document.getElementById('special-callout'),
       specialCalloutBadge: document.getElementById('special-callout-badge'),
       specialCalloutText: document.getElementById('special-callout-text'),
+      countdownOverlay: document.getElementById('countdown-overlay'),
 
       // Dialogs
       introDialog: document.getElementById('level-intro-dialog'),
@@ -551,6 +552,16 @@ export class UIController {
       return tile;
     });
     container.replaceChildren(...tiles);
+  }
+
+  setCountdownText(text) {
+    if (!this.els.countdownOverlay) return;
+    if (!text) {
+      this.els.countdownOverlay.hidden = true;
+      return;
+    }
+    this.els.countdownOverlay.textContent = text;
+    this.els.countdownOverlay.hidden = false;
   }
 
   showSpecialCallout(specialType) {
