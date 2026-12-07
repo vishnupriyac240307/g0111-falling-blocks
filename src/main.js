@@ -175,6 +175,10 @@ class GameApp {
 
   triggerStageHint() {
     if (!this.inGameView || this.engine.status !== 'playing') return;
+    if (!this.engine.consumeHint()) {
+      this.ui.showHintExhausted();
+      return;
+    }
     this.sound.ensureContext();
     const hint = computeStageHint(this.engine);
     if (!hint) return;
@@ -460,7 +464,7 @@ class GameApp {
             completed: true,
             stars: ev.stars ?? 1,
           });
-          this.ui.openLevelComplete(snap, ev.bonus, ev.stars ?? 1);
+          this.ui.openLevelComplete(snap, ev.bonus, ev.stars ?? 1, ev.noHintBonus ?? 0);
           break;
         }
         case 'victory': {

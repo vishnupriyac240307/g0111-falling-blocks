@@ -420,3 +420,26 @@ test('Strict progression helper unlocks stages sequentially based on completed l
   assert.equal(getHighestUnlockedLevel({ completedLevels: [1, 2, 3], settings: { strictProgression: true } }), 4);
   assert.equal(getHighestUnlockedLevel({ completedLevels: [10], settings: { strictProgression: true } }), MAX_LEVEL);
 });
+
+test('Hint budget limits hints to 3 per stage and awards +500 No-Hint Mastery bonus', () => {
+  const eClean = new GameEngine(1);
+  eClean.start();
+  let masteryBonus = 0;
+  for (let i = 0; i < 6; i += 1) {
+    const row = TOTAL_ROWS - 1;
+    for (let c = 0; c < COLS - 1; c += 1) fillCell(eClean, row, c, 'I');
+    eClean.activePiece = makeTestPiece(SPECIAL_TYPES.RAINBOW, COLS - 1, BUFFER_ROWS);
+    eClean.hardDrop();
+  }
+  const completeEv = eClean.consumeEvents().find((ev) => ev.type === 'levelComplete');
+  masteryBonus = completeEv?.noHintBonus ?? 0;
+  assert.equal(masteryBonus, 500);
+
+  const eHinted = new GameEngine(1);
+  eHinted.start();
+  assert.equal(eHinted.consumeHint(), true);
+  assert.equal(eHinted.consumeHint(), true);
+  assert.equal(eHinted.consumeHint(), true);
+  assert.equal(eHinted.consumeHint(), false);
+  assert.equal(eHinted.hintsRemaining, 0);
+});

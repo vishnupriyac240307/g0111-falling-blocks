@@ -53,6 +53,9 @@ export class GameEngine {
     this.nextQueue = [];
     this.holdType = null;
     this.canHold = true;
+    this.hintsRemaining = 3;
+    this.hintsUsed = 0;
+    this.lastEndlessHintWave = 1;
     this.gravityAccumMs = 0;
     this.lockTimerMs = 0;
     this.lockResets = 0;
@@ -114,6 +117,22 @@ export class GameEngine {
       this.nextQueue = [val];
     } else {
       this.nextQueue[0] = val;
+    }
+  }
+
+  consumeHint() {
+    if (this.hintsRemaining <= 0) return false;
+    this.hintsRemaining -= 1;
+    this.hintsUsed += 1;
+    return true;
+  }
+
+  grantEndlessWaveHintIfNeeded() {
+    if (!this.isEndless) return;
+    const wave = this.getEndlessWave();
+    if (wave > this.lastEndlessHintWave) {
+      this.lastEndlessHintWave = wave;
+      this.hintsRemaining = Math.min(5, this.hintsRemaining + 1);
     }
   }
 
@@ -680,6 +699,7 @@ export class GameEngine {
       this.grid.unshift(Array(COLS).fill(null));
 
       this.rowsCleared += 1;
+      this.grantEndlessWaveHintIfNeeded();
       const mult = this.getComboMultiplier();
       const points = Math.round(SCORE_TABLE.RAINBOW_SURGE * mult);
       this.score += points;
@@ -764,6 +784,7 @@ export class GameEngine {
 
     const count = fullRowIndices.length;
     this.rowsCleared += count;
+    this.grantEndlessWaveHintIfNeeded();
 
     const nextMult = Math.min(5, 1 + this.combo * 0.5);
     const basePoints = SCORE_TABLE.ROW_CLEAR[Math.min(count, 4)] ?? count * 250;
@@ -811,7 +832,8 @@ export class GameEngine {
     const obstaclesOk = this.obstaclesDestroyed >= obj.obstacles;
 
     if (rowsOk && scoreOk && obstaclesOk) {
-      this.score += this.levelConfig.completionBonus;
+      const noHintBonus = this.hintsUsed === 0 ? 500 : 0;
+      this.score += this.levelConfig.completionBonus + noHintBonus;
       const stars = this.computeStageStars();
       if (this.level === MAX_LEVEL) {
         this.status = 'victory';
@@ -819,6 +841,7 @@ export class GameEngine {
           level: this.level,
           score: this.score,
           bonus: this.levelConfig.completionBonus,
+          noHintBonus,
           stars,
         });
       } else {
@@ -827,6 +850,7 @@ export class GameEngine {
           level: this.level,
           score: this.score,
           bonus: this.levelConfig.completionBonus,
+          noHintBonus,
           stars,
         });
       }
@@ -997,6 +1021,8 @@ export class GameEngine {
       nextQueue: [...this.nextQueue],
       holdType: this.holdType,
       canHold: this.canHold,
+      hintsRemaining: this.hintsRemaining,
+      hintsUsed: this.hintsUsed,
       isEndless: this.isEndless,
       endlessWave: this.isEndless ? this.getEndlessWave() : 0,
       activeType: this.activePiece?.type ?? null,

@@ -38,6 +38,8 @@ export class UIController {
       hintHeadline: document.getElementById('hint-headline'),
       hintMoveText: document.getElementById('hint-move-text'),
       hintStageText: document.getElementById('hint-stage-text'),
+      hudHintBtn: document.getElementById('hud-hint-btn'),
+      hintCardBtn: document.getElementById('hint-card-btn'),
 
       hudScore: document.getElementById('hud-score'),
       hudBest: document.getElementById('hud-best'),
@@ -391,9 +393,15 @@ export class UIController {
     this.els.hintCard.classList.toggle('is-active', active);
   }
 
+  showHintExhausted() {
+    this.els.hintHeadline.textContent = 'HINT BUDGET EMPTY';
+    this.els.hintMoveText.textContent = '0 hints remaining this stage — trust your instincts!';
+    this.els.hintCard.classList.remove('is-active');
+  }
+
   resetHintForLevel(levelConfig) {
     this.els.hintHeadline.textContent = 'STAGE CLUE';
-    this.els.hintMoveText.textContent = 'Press H or click Hint for a live target placement.';
+    this.els.hintMoveText.textContent = 'Press H or click Hint (3 per stage) for a live target placement.';
     this.els.hintStageText.textContent = levelConfig.stageClue || levelConfig.introTip;
     this.els.hintCard.classList.remove('is-active');
   }
@@ -418,9 +426,10 @@ export class UIController {
     this.openDialog(this.els.pauseDialog);
   }
 
-  openLevelComplete(snapshot, bonus, stars = 1) {
+  openLevelComplete(snapshot, bonus, stars = 1, noHintBonus = 0) {
     const starsStr = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
-    this.els.completeSubtitle.textContent = `${snapshot.levelCode}: ${snapshot.levelName} Cleared (+${bonus} Stage Bonus)`;
+    const masteryText = noHintBonus > 0 ? ` · +${noHintBonus} No-Hint Mastery` : '';
+    this.els.completeSubtitle.textContent = `${snapshot.levelCode}: ${snapshot.levelName} Cleared (+${bonus} Stage Bonus${masteryText})`;
     this.renderSummaryTiles(this.els.completeStats, [
       ['STAGE RATING', starsStr],
       ['TOTAL SCORE', snapshot.score.toLocaleString()],
@@ -500,6 +509,14 @@ export class UIController {
     this.els.hudSpeed.textContent = `${snapshot.speedFactor.toFixed(1)}x`;
     if (this.els.holdStatusBadge) {
       this.els.holdStatusBadge.textContent = snapshot.canHold ? 'READY' : 'LOCKED';
+    }
+    if (this.els.hudHintBtn) {
+      this.els.hudHintBtn.textContent = `Hint (H · ${snapshot.hintsRemaining})`;
+      this.els.hudHintBtn.disabled = snapshot.hintsRemaining <= 0;
+    }
+    if (this.els.hintCardBtn) {
+      this.els.hintCardBtn.disabled = snapshot.hintsRemaining <= 0;
+      this.els.hintCardBtn.textContent = snapshot.hintsRemaining > 0 ? `Clue (${snapshot.hintsRemaining})` : '0 left';
     }
 
     // Objectives
