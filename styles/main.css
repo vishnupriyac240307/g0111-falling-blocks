@@ -387,9 +387,19 @@
     transition: transform 0.16s ease, border-color 0.16s ease;
   }
 
-  .level-card:hover {
+  .level-card:hover:not(.is-locked) {
     transform: translateY(-3px);
     border-color: var(--card-accent, var(--neon-cyan));
+  }
+
+  .level-card.is-locked {
+    opacity: 0.62;
+    border-style: dashed;
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .level-card-top {

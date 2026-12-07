@@ -42,14 +42,24 @@ class GameApp {
 
     this.inGameView = false;
     this.victoryFireworkTimer = 0;
+    this.campaignScore = 0;
     this.activeHintTarget = null;
     this.hintTargetTimerMs = 0;
     this.lastFrameTime = performance.now();
 
     this.ui = new UIController({
-      onStartCampaign: () => this.prepareLevel(1),
-      onStartEndless: () => this.prepareEndless(),
-      onSelectLevel: (levelId) => this.prepareLevel(levelId),
+      onStartCampaign: () => {
+        this.campaignScore = 0;
+        this.prepareLevel(1);
+      },
+      onStartEndless: () => {
+        this.campaignScore = 0;
+        this.prepareEndless();
+      },
+      onSelectLevel: (levelId) => {
+        this.campaignScore = 0;
+        this.prepareLevel(levelId);
+      },
       onConfirmLaunchLevel: () => this.launchCurrentLevel(),
       onRestartLevel: () => this.restartCurrentLevel(),
       onNextLevel: () => this.prepareLevel(Math.min(MAX_LEVEL, this.engine.level + 1)),
@@ -90,6 +100,9 @@ class GameApp {
     this.renderer.setShowGhost(s.showGhost !== false);
     this.effects.setReducedMotion(Boolean(s.reducedMotion));
     this.ui.syncAudioUI(s);
+    if (!this.inGameView) {
+      this.ui.renderMenuData(this.saveData);
+    }
   }
 
   toggleMute() {
@@ -439,6 +452,7 @@ class GameApp {
         case 'levelComplete': {
           this.sound.playLevelComplete();
           const snap = this.engine.getHudSnapshot();
+          this.campaignScore += snap.score;
           this.saveData = recordLevelResult({
             levelId: snap.level,
             score: snap.score,
@@ -452,6 +466,7 @@ class GameApp {
         case 'victory': {
           this.sound.playLevelComplete();
           const snap = this.engine.getHudSnapshot();
+          this.campaignScore += snap.score;
           this.saveData = recordLevelResult({
             levelId: snap.level,
             score: snap.score,
@@ -461,7 +476,7 @@ class GameApp {
           });
           this.victoryFireworkTimer = 0;
           this.effects.spawnFirework(this.renderer.boardWidth, this.renderer.boardHeight);
-          this.ui.openVictory(snap, this.saveData.bestScore, ev.stars ?? 3);
+          this.ui.openVictory(snap, this.saveData.bestScore, ev.stars ?? 3, this.campaignScore);
           break;
         }
         case 'gameOver': {

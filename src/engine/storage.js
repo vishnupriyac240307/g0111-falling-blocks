@@ -24,6 +24,7 @@ const DEFAULT_SAVE = {
     muted: false,
     showGhost: true,
     reducedMotion: false,
+    strictProgression: false,
   },
 };
 
@@ -112,6 +113,14 @@ export function updateSettings(partialSettings) {
   save.settings = { ...save.settings, ...partialSettings };
   writeSaveData(save);
   return save;
+}
+
+export function getHighestUnlockedLevel(saveData) {
+  if (!saveData?.settings?.strictProgression) return MAX_LEVEL;
+  const maxCompleted = saveData.completedLevels.length
+    ? Math.max(...saveData.completedLevels)
+    : 0;
+  return Math.min(MAX_LEVEL, maxCompleted + 1);
 }
 
 export function resetAllProgress() {

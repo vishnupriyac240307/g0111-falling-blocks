@@ -1,6 +1,7 @@
 import { PIECE_STYLES, SPECIAL_DESCRIPTIONS } from '../engine/constants.js';
 import { LEVELS } from '../engine/levels.js';
 import { isSpecialPieceType } from '../engine/pieces.js';
+import { getHighestUnlockedLevel } from '../engine/storage.js';
 
 /**
  * Manages DOM screens, HUD bindings, Level Select cards, and native <dialog> modals.
@@ -77,6 +78,7 @@ export class UIController {
       settingMute: document.getElementById('setting-mute'),
       settingGhost: document.getElementById('setting-ghost'),
       settingReducedMotion: document.getElementById('setting-reduced-motion'),
+      settingStrictProgression: document.getElementById('setting-strict-progression'),
       resetFeedback: document.getElementById('reset-feedback'),
     };
 
@@ -207,6 +209,11 @@ export class UIController {
     this.els.settingReducedMotion.addEventListener('change', () => {
       this.callbacks.onSettingsChange({ reducedMotion: this.els.settingReducedMotion.checked });
     });
+    this.els.settingStrictProgression.addEventListener('change', () => {
+      this.callbacks.onSettingsChange({
+        strictProgression: this.els.settingStrictProgression.checked,
+      });
+    });
     document.getElementById('reset-progress-btn').addEventListener('click', () => {
       this.callbacks.onResetProgress();
       this.els.resetFeedback.textContent = 'High scores cleared.';
@@ -288,9 +295,12 @@ export class UIController {
     }
     this.syncAudioUI(saveData.settings);
 
+    const unlockedUpTo = getHighestUnlockedLevel(saveData);
+
     const cards = LEVELS.map((lvl) => {
+      const isLocked = lvl.id > unlockedUpTo;
       const card = document.createElement('article');
-      card.className = 'level-card';
+      card.className = `level-card${isLocked ? ' is-locked' : ''}`;
       card.style.setProperty('--card-accent', lvl.accentColor);
 
       const top = document.createElement('div');
@@ -338,8 +348,13 @@ export class UIController {
       const playBtn = document.createElement('button');
       playBtn.type = 'button';
       playBtn.className = 'btn btn-secondary btn-sm';
-      playBtn.textContent = `Launch ${lvl.code}`;
-      playBtn.addEventListener('click', () => this.callbacks.onSelectLevel(lvl.id));
+      if (isLocked) {
+        playBtn.disabled = true;
+        playBtn.textContent = `Clear LVL ${String(lvl.id - 1).padStart(2, '0')} First`;
+      } else {
+        playBtn.textContent = `Launch ${lvl.code}`;
+        playBtn.addEventListener('click', () => this.callbacks.onSelectLevel(lvl.id));
+      }
 
       card.append(top, title, desc, meta, playBtn);
       return card;
@@ -355,6 +370,9 @@ export class UIController {
     this.els.settingMusic.value = Math.round((settings.musicVolume ?? 0.45) * 100);
     this.els.settingGhost.checked = settings.showGhost !== false;
     this.els.settingReducedMotion.checked = Boolean(settings.reducedMotion);
+    if (this.els.settingStrictProgression) {
+      this.els.settingStrictProgression.checked = Boolean(settings.strictProgression);
+    }
 
     const iconText = muted ? '🔇' : '🔊';
     this.els.menuMuteBtn.setAttribute('aria-pressed', String(muted));
@@ -426,14 +444,18 @@ export class UIController {
     this.openDialog(this.els.gameOverDialog);
   }
 
-  openVictory(snapshot, bestScore, stars = 3) {
+  openVictory(snapshot, bestScore, stars = 3, campaignScore = 0) {
     const starsStr = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
-    this.renderSummaryTiles(this.els.victoryStats, [
+    const tiles = [
       ['FINAL RATING', starsStr],
-      ['FINAL SCORE', snapshot.score.toLocaleString()],
+      ['STAGE SCORE', snapshot.score.toLocaleString()],
       ['ALL-TIME BEST', bestScore.toLocaleString()],
       ['ROWS CLEARED', `${snapshot.rowsCleared} / ${snapshot.targetRows}`],
-    ]);
+    ];
+    if (campaignScore > snapshot.score) {
+      tiles[2] = ['CAMPAIGN RUN', campaignScore.toLocaleString()];
+    }
+    this.renderSummaryTiles(this.els.victoryStats, tiles);
     this.openDialog(this.els.victoryDialog);
   }
 

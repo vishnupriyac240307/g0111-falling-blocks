@@ -11,6 +11,7 @@ import {
 import { GameEngine } from '../src/engine/gameEngine.js';
 import { computeStageHint } from '../src/engine/hintAdvisor.js';
 import { LEVELS, MAX_LEVEL } from '../src/engine/levels.js';
+import { getHighestUnlockedLevel } from '../src/engine/storage.js';
 import { getMatrixForRotation } from '../src/engine/pieces.js';
 
 function fillCell(engine, row, col, type = 'I', extra = {}) {
@@ -411,4 +412,11 @@ test('Stage star rating grades 1 to 3 stars based on score and combo', () => {
   e1.maxCombo = 3;
   e1.score = 2600;
   assert.equal(e1.computeStageStars(), 3);
+});
+
+test('Strict progression helper unlocks stages sequentially based on completed levels', () => {
+  assert.equal(getHighestUnlockedLevel({ completedLevels: [], settings: { strictProgression: false } }), MAX_LEVEL);
+  assert.equal(getHighestUnlockedLevel({ completedLevels: [], settings: { strictProgression: true } }), 1);
+  assert.equal(getHighestUnlockedLevel({ completedLevels: [1, 2, 3], settings: { strictProgression: true } }), 4);
+  assert.equal(getHighestUnlockedLevel({ completedLevels: [10], settings: { strictProgression: true } }), MAX_LEVEL);
 });
