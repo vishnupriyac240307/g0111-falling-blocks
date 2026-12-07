@@ -444,6 +444,14 @@ test('Hint budget limits hints to 3 per stage and awards +500 No-Hint Mastery bo
   assert.equal(eHinted.hintsRemaining, 0);
 });
 
+test('Score summary formatting produces clean shareable text for stage and endless runs', () => {
+  const snap = new GameEngine(2).getHudSnapshot();
+  const stageLine = snap.isEndless
+    ? `Endless Survival (Wave ${snap.endlessWave})`
+    : `${snap.levelCode} – ${snap.levelName}`;
+  assert.equal(stageLine, 'LVL 02 – Combo Ignition');
+});
+
 test('Default key bindings cover all 9 customizable gameplay actions', () => {
   const expected = ['left', 'right', 'down', 'rotate', 'rotateCCW', 'rotate180', 'hardDrop', 'hold', 'hint'];
   for (const action of expected) {

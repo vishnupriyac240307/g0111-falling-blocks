@@ -24,6 +24,15 @@ function formatKeyBadge(key) {
   return key.toUpperCase();
 }
 
+export function formatScoreCard(snapshot, { stars = 0, campaignScore = 0, outcome = 'Cleared' } = {}) {
+  const stage = snapshot.isEndless
+    ? `Endless Survival (Wave ${snapshot.endlessWave})`
+    : `${snapshot.levelCode} – ${snapshot.levelName}`;
+  const rating = stars > 0 ? ` | ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : '';
+  const campaignLine = campaignScore > snapshot.score ? `\nCampaign Run: ${campaignScore.toLocaleString()} pts` : '';
+  return `G0111 – Falling Blocks (${outcome})\n${stage}${rating}\nScore: ${snapshot.score.toLocaleString()} | Rows: ${snapshot.rowsCleared} | Max Combo: ${snapshot.maxCombo}x${campaignLine}`;
+}
+
 /**
  * Manages DOM screens, HUD bindings, Level Select cards, and native <dialog> modals.
  */
@@ -32,6 +41,7 @@ export class UIController {
     this.callbacks = callbacks;
     this.calloutTimer = null;
     this.tutorialDismissed = false;
+    this.lastSummaryText = '';
 
     this.els = {
       menuScreen: document.getElementById('menu-screen'),
@@ -197,6 +207,9 @@ export class UIController {
       this.els.completeDialog.close();
       this.callbacks.onRestartLevel();
     });
+    document.getElementById('complete-share-btn').addEventListener('click', (e) => {
+      this.copySummaryToClipboard(e.currentTarget);
+    });
 
     // Game Over Dialog
     document.getElementById('gameover-retry-btn').addEventListener('click', () => {
@@ -207,6 +220,9 @@ export class UIController {
       this.els.gameOverDialog.close();
       this.callbacks.onReturnToMenu();
     });
+    document.getElementById('gameover-share-btn').addEventListener('click', (e) => {
+      this.copySummaryToClipboard(e.currentTarget);
+    });
 
     // Victory Dialog
     document.getElementById('victory-replay-btn').addEventListener('click', () => {
@@ -216,6 +232,9 @@ export class UIController {
     document.getElementById('victory-menu-btn').addEventListener('click', () => {
       this.els.victoryDialog.close();
       this.callbacks.onReturnToMenu();
+    });
+    document.getElementById('victory-share-btn').addEventListener('click', (e) => {
+      this.copySummaryToClipboard(e.currentTarget);
     });
 
     // Settings Inputs
@@ -501,6 +520,7 @@ export class UIController {
   openLevelComplete(snapshot, bonus, stars = 1, noHintBonus = 0) {
     const starsStr = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
     const masteryText = noHintBonus > 0 ? ` · +${noHintBonus} No-Hint Mastery` : '';
+    this.lastSummaryText = formatScoreCard(snapshot, { stars, outcome: 'Stage Cleared' });
     this.els.completeSubtitle.textContent = `${snapshot.levelCode}: ${snapshot.levelName} Cleared (+${bonus} Stage Bonus${masteryText})`;
     this.renderSummaryTiles(this.els.completeStats, [
       ['STAGE RATING', starsStr],
@@ -512,6 +532,7 @@ export class UIController {
   }
 
   openGameOver(snapshot, reason) {
+    this.lastSummaryText = formatScoreCard(snapshot, { outcome: 'Game Over' });
     this.els.gameOverReason.textContent = reason;
     const rowsValue = snapshot.isEndless
       ? `${snapshot.rowsCleared} (Wave ${snapshot.endlessWave})`
@@ -527,6 +548,11 @@ export class UIController {
 
   openVictory(snapshot, bestScore, stars = 3, campaignScore = 0) {
     const starsStr = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
+    this.lastSummaryText = formatScoreCard(snapshot, {
+      stars,
+      campaignScore,
+      outcome: 'Campaign Victory',
+    });
     const tiles = [
       ['FINAL RATING', starsStr],
       ['STAGE SCORE', snapshot.score.toLocaleString()],
@@ -538,6 +564,20 @@ export class UIController {
     }
     this.renderSummaryTiles(this.els.victoryStats, tiles);
     this.openDialog(this.els.victoryDialog);
+  }
+
+  async copySummaryToClipboard(btn) {
+    if (!this.lastSummaryText) return;
+    try {
+      await navigator.clipboard?.writeText(this.lastSummaryText);
+      const prev = btn.textContent;
+      btn.textContent = 'Copied!';
+      window.setTimeout(() => {
+        btn.textContent = prev;
+      }, 1800);
+    } catch {
+      btn.textContent = 'Copy Failed';
+    }
   }
 
   renderSummaryTiles(container, pairs) {
