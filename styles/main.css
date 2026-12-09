@@ -511,6 +511,60 @@
     color: var(--text-secondary);
   }
 
+  .achievements-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.55rem;
+  }
+
+  .achievement-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(8, 13, 34, 0.72);
+    opacity: 0.48;
+  }
+
+  .achievement-item.is-unlocked {
+    opacity: 1;
+    border-color: rgba(255, 230, 0, 0.55);
+    background: rgba(255, 230, 0, 0.08);
+  }
+
+  .achievement-icon {
+    font-size: 1.35rem;
+  }
+
+  .achievement-meta {
+    display: grid;
+    font-size: 0.78rem;
+  }
+
+  .achievement-meta span {
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+  }
+
+  .achievement-toast {
+    position: fixed;
+    inset-block-end: 1.25rem;
+    inset-inline-end: 1.25rem;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.7rem 1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--neon-yellow);
+    background: rgba(10, 18, 46, 0.96);
+    color: var(--text-primary);
+    box-shadow: 0 0 24px rgba(255, 230, 0, 0.35);
+    font-size: 0.85rem;
+  }
+
   .level-cards-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

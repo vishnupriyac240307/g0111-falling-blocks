@@ -29,6 +29,7 @@ const DEFAULT_SAVE = {
   levelBestScores: defaultLevelScores,
   levelStars: defaultLevelStars,
   completedLevels: [],
+  unlockedAchievements: [],
   totalRowsCleared: 0,
   stats: {
     gamesPlayed: 0,
@@ -84,6 +85,9 @@ export function loadSaveData() {
       },
       completedLevels: Array.isArray(parsed.completedLevels)
         ? parsed.completedLevels.filter((n) => Number.isInteger(n) && n >= 1 && n <= MAX_LEVEL)
+        : [],
+      unlockedAchievements: Array.isArray(parsed.unlockedAchievements)
+        ? parsed.unlockedAchievements.filter((id) => typeof id === 'string')
         : [],
       totalRowsCleared: Number(parsed.totalRowsCleared) || 0,
       stats: {
@@ -151,6 +155,13 @@ export function recordCareerStats(delta = {}) {
   if ((delta.maxCombo ?? 0) > s.highestCombo) {
     s.highestCombo = delta.maxCombo;
   }
+  writeSaveData(save);
+  return save;
+}
+
+export function saveUnlockedAchievements(ids) {
+  const save = loadSaveData();
+  save.unlockedAchievements = [...new Set(ids)];
   writeSaveData(save);
   return save;
 }

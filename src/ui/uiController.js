@@ -1,3 +1,4 @@
+import { ACHIEVEMENTS } from '../engine/achievements.js';
 import { PIECE_STYLES, SPECIAL_DESCRIPTIONS } from '../engine/constants.js';
 import { LEVELS, MAX_LEVEL } from '../engine/levels.js';
 import { isSpecialPieceType } from '../engine/pieces.js';
@@ -127,6 +128,7 @@ export class UIController {
       profileDialog: document.getElementById('profile-dialog'),
       profileStatsGrid: document.getElementById('profile-stats-grid'),
       profileAchievementsGrid: document.getElementById('profile-achievements-grid'),
+      achievementToast: document.getElementById('achievement-toast'),
       settingsDialog: document.getElementById('settings-dialog'),
 
       settingSfx: document.getElementById('setting-sfx-volume'),
@@ -723,7 +725,38 @@ export class UIController {
       ['LIGHTNING ZAPS', String(s.lightningFired ?? 0)],
       ['OBSTACLES SMASHED', String(s.obstaclesSmashed ?? 0)],
     ]);
+    if (this.els.profileAchievementsGrid) {
+      const unlocked = new Set(saveData.unlockedAchievements ?? []);
+      const medalNodes = ACHIEVEMENTS.map((m) => {
+        const item = document.createElement('div');
+        item.className = `achievement-item${unlocked.has(m.id) ? ' is-unlocked' : ''}`;
+        const icon = document.createElement('span');
+        icon.className = 'achievement-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = m.icon;
+        const meta = document.createElement('div');
+        meta.className = 'achievement-meta';
+        const title = document.createElement('strong');
+        title.textContent = m.title;
+        const desc = document.createElement('span');
+        desc.textContent = m.desc;
+        meta.append(title, desc);
+        item.append(icon, meta);
+        return item;
+      });
+      this.els.profileAchievementsGrid.replaceChildren(...medalNodes);
+    }
     this.openDialog(this.els.profileDialog);
+  }
+
+  showAchievementToast(medal) {
+    if (!this.els.achievementToast || !medal) return;
+    this.els.achievementToast.textContent = `${medal.icon} Achievement Unlocked: ${medal.title}!`;
+    this.els.achievementToast.hidden = false;
+    clearTimeout(this.achievementToastTimer);
+    this.achievementToastTimer = window.setTimeout(() => {
+      this.els.achievementToast.hidden = true;
+    }, 3600);
   }
 
   openLevelComplete(snapshot, bonus, stars = 1, noHintBonus = 0) {

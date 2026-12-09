@@ -1,3 +1,4 @@
+import { evaluateNewAchievements } from './engine/achievements.js';
 import { BUFFER_ROWS, PIECE_STYLES } from './engine/constants.js';
 import { GameEngine } from './engine/gameEngine.js';
 import { analyzeGameOverDebrief, computeStageHint, getLiveStageClue } from './engine/hintAdvisor.js';
@@ -9,6 +10,7 @@ import {
   recordCareerStats,
   recordLevelResult,
   resetAllProgress,
+  saveUnlockedAchievements,
   updateSettings,
 } from './engine/storage.js';
 import { SoundEngine } from './audio/soundEngine.js';
@@ -116,6 +118,14 @@ class GameApp {
     }
   }
 
+  checkAchievements(context = {}) {
+    const { unlockedIds, newlyUnlocked } = evaluateNewAchievements(this.saveData, context);
+    if (newlyUnlocked.length > 0) {
+      this.saveData = saveUnlockedAchievements(unlockedIds);
+      this.ui.showAchievementToast(newlyUnlocked[0]);
+    }
+  }
+
   applyTheme(themeId) {
     const theme = getThemeConfig(themeId);
     const rootStyle = document.documentElement.style;
@@ -134,6 +144,14 @@ class GameApp {
     this.saveData = resetAllProgress();
     if (!this.inGameView) {
       this.ui.renderMenuData(this.saveData);
+    }
+  }
+
+  checkAchievements(context = {}) {
+    const { unlockedIds, newlyUnlocked } = evaluateNewAchievements(this.saveData, context);
+    if (newlyUnlocked.length > 0) {
+      this.saveData = saveUnlockedAchievements(unlockedIds);
+      this.ui.showAchievementToast(newlyUnlocked[0]);
     }
   }
 
@@ -448,6 +466,7 @@ class GameApp {
             bombsDetonated: 1,
             obstaclesSmashed: ev.obstaclesBroken ?? 0,
           });
+          this.checkAchievements();
           this.effects.triggerShake(10, 320);
           const bx = (ev.col + 0.5) * cell;
           const by = (ev.row - BUFFER_ROWS + 0.5) * cell;
@@ -472,6 +491,7 @@ class GameApp {
             lightningFired: 1,
             obstaclesSmashed: ev.obstaclesBroken ?? 0,
           });
+          this.checkAchievements();
           this.effects.triggerShake(7, 240);
           const lx = (ev.col + 0.5) * cell;
           this.effects.spawnLightningBolt(lx, this.renderer.boardHeight, '#00f5ff');
@@ -497,6 +517,7 @@ class GameApp {
         case 'rainbowSurge': {
           this.sound.playRainbow();
           this.saveData = recordCareerStats({ rainbowSurges: 1 });
+          this.checkAchievements();
           const vy = (ev.row - BUFFER_ROWS) * cell;
           this.effects.spawnRowSweep(vy, this.renderer.boardWidth, cell, '#ffe600');
           for (const c of ev.clearedCells) {
@@ -539,6 +560,7 @@ class GameApp {
         case 'combo':
           this.sound.playCombo(ev.combo);
           this.saveData = recordCareerStats({ maxCombo: ev.combo });
+          this.checkAchievements();
           this.effects.spawnPopup(
             this.renderer.boardWidth / 2,
             cell * 3,
@@ -572,6 +594,7 @@ class GameApp {
             stars: ev.stars ?? 1,
           });
           this.ui.openLevelComplete(snap, ev.bonus, ev.stars ?? 1, ev.noHintBonus ?? 0);
+          this.checkAchievements({ noHintClear: (ev.noHintBonus ?? 0) > 0 });
           break;
         }
         case 'victory': {
@@ -588,6 +611,7 @@ class GameApp {
           this.victoryFireworkTimer = 0;
           this.effects.spawnFirework(this.renderer.boardWidth, this.renderer.boardHeight);
           this.ui.openVictory(snap, this.saveData.bestScore, ev.stars ?? 3, this.campaignScore);
+          this.checkAchievements({ noHintClear: (ev.noHintBonus ?? 0) > 0 });
           break;
         }
         case 'gameOver': {
@@ -602,6 +626,7 @@ class GameApp {
             endless: snap.isEndless,
           });
           this.ui.openGameOver(snap, ev.reason, analyzeGameOverDebrief(this.engine));
+          this.checkAchievements();
           break;
         }
         default:
