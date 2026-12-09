@@ -95,6 +95,8 @@ export class UIController {
       introSubtitle: document.getElementById('intro-subtitle'),
       introDesc: document.getElementById('intro-desc'),
       introFeatures: document.getElementById('intro-features'),
+      introHazardPills: document.getElementById('intro-hazard-pills'),
+      introStageClue: document.getElementById('intro-stage-clue'),
       introTip: document.getElementById('intro-tip'),
 
       pauseDialog: document.getElementById('pause-dialog'),
@@ -592,6 +594,26 @@ export class UIController {
     this.els.introTitle.textContent = levelConfig.name;
     this.els.introSubtitle.textContent = `${levelConfig.subtitle} · ${levelConfig.difficulty}`;
     this.els.introDesc.textContent = levelConfig.description;
+    if (this.els.introStageClue) {
+      this.els.introStageClue.textContent = levelConfig.stageClue || levelConfig.introTip;
+    }
+    if (this.els.introHazardPills) {
+      const tags = [];
+      if (levelConfig.objectives?.timeLimitSeconds > 0) tags.push(`⏱ ${levelConfig.objectives.timeLimitSeconds}s Timer`);
+      if (levelConfig.initialObstacles?.length > 0) tags.push(`🛡 ${levelConfig.initialObstacles.length} Obstacles`);
+      if (levelConfig.restrictedZones) tags.push('⚡ Laser Zones');
+      if (levelConfig.speedSurge) tags.push(`🚀 ${levelConfig.speedSurge.label}`);
+      if (levelConfig.stormWaves) tags.push('🌀 Storm Waves');
+      if (levelConfig.allowComplexShapes) tags.push('✚ Complex Shapes');
+      if (tags.length === 0) tags.push('✦ Standard Training');
+      const pills = tags.map((txt) => {
+        const span = document.createElement('span');
+        span.className = 'hazard-pill';
+        span.textContent = txt;
+        return span;
+      });
+      this.els.introHazardPills.replaceChildren(...pills);
+    }
     this.els.introTip.textContent = levelConfig.introTip;
 
     const items = levelConfig.features.map((feat) => {
