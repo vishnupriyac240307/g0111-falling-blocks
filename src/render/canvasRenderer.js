@@ -32,6 +32,7 @@ export class CanvasRenderer {
     this.boardHeight = VISIBLE_ROWS * this.cellSize;
     this.timeSec = 0;
     this.showGhost = true;
+    this.visualTheme = null;
 
     this.bgStars = Array.from({ length: 55 }, () => ({
       x: Math.random(),
@@ -42,6 +43,14 @@ export class CanvasRenderer {
     }));
 
     this.resize();
+  }
+
+  setVisualTheme(theme) {
+    this.visualTheme = theme;
+    const hues = theme?.canvas?.starHues ?? [190, 220, 280, 330];
+    this.bgStars.forEach((star, i) => {
+      star.hue = hues[i % hues.length];
+    });
   }
 
   setShowGhost(enabled) {
@@ -99,9 +108,14 @@ export class CanvasRenderer {
 
     ctx.clearRect(0, 0, w, h);
 
-    // Deep navy gradient base
+    // Theme-aware ambient radial backdrop
     const grad = ctx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-    if (activeTheme === 'storm' || activeTheme === 'apex') {
+    const vars = this.visualTheme?.cssVars;
+    if (vars && this.visualTheme?.id !== 'neon-void') {
+      grad.addColorStop(0, vars['--bg-navy']);
+      grad.addColorStop(0.65, vars['--bg-void']);
+      grad.addColorStop(1, '#020309');
+    } else if (activeTheme === 'storm' || activeTheme === 'apex') {
       grad.addColorStop(0, '#1a0b36');
       grad.addColorStop(0.55, '#090d26');
       grad.addColorStop(1, '#040611');
@@ -217,8 +231,8 @@ export class CanvasRenderer {
   drawArenaBackdrop(ctx, w, h, cell, engine, reducedMotion) {
     const theme = engine.levelConfig.theme;
 
-    // Dark arena fill
-    ctx.fillStyle = '#060b1d';
+    // Dark arena fill (theme-aware)
+    ctx.fillStyle = this.visualTheme?.canvas?.boardBg ?? '#060b1d';
     ctx.fillRect(0, 0, w, h);
 
     // Level-specific animated elements
@@ -285,9 +299,13 @@ export class CanvasRenderer {
       }
     }
 
-    // Glowing Grid Lines
+    // Glowing Grid Lines (respect custom visual theme accent when active)
+    const customBorder = this.visualTheme?.id && this.visualTheme.id !== 'neon-void'
+      ? this.visualTheme.cssVars['--border-subtle']
+      : null;
     const gridColor =
-      theme === 'chaos'
+      customBorder ??
+      (theme === 'chaos'
         ? 'rgba(255, 42, 133, 0.14)'
         : theme === 'reactor'
           ? 'rgba(255, 123, 0, 0.15)'
@@ -295,7 +313,7 @@ export class CanvasRenderer {
             ? 'rgba(0, 255, 170, 0.14)'
             : theme === 'storm' || theme === 'apex'
               ? 'rgba(184, 41, 255, 0.18)'
-              : 'rgba(0, 240, 255, 0.12)';
+              : 'rgba(0, 240, 255, 0.12)');
 
     ctx.strokeStyle = gridColor;
     ctx.lineWidth = 1;
