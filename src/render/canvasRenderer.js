@@ -419,6 +419,49 @@ export class CanvasRenderer {
       }
     }
 
+    // Draw crisp top-of-column target beacon + rotation badge
+    if (typeof hintTarget.col === 'number') {
+      const targetCenterX = (hintTarget.col + 0.5) * cell;
+      const badgeLabel =
+        hintTarget.kind === 'column'
+          ? `ZAP C${hintTarget.col + 1}`
+          : hintTarget.kind === 'blast'
+            ? `BLAST C${hintTarget.col + 1}`
+            : hintTarget.rotDelta > 0
+              ? `C${hintTarget.col + 1} · ↻${hintTarget.rotDelta}×`
+              : `C${hintTarget.col + 1}`;
+
+      ctx.globalAlpha = 0.95;
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      const padX = 6;
+      const pillW = ctx.measureText(badgeLabel).width + padX * 2;
+      const pillH = 17;
+      const pillX = Math.max(4, Math.min(this.boardWidth - pillW - 4, targetCenterX - pillW / 2));
+      const pillY = 6;
+
+      ctx.fillStyle = 'rgba(5, 8, 22, 0.92)';
+      ctx.strokeStyle = '#ffe600';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffe600';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badgeLabel, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+
+      const bob = Math.sin(this.timeSec * 8) * 2;
+      ctx.beginPath();
+      ctx.moveTo(targetCenterX - 5, pillY + pillH + 3 + bob);
+      ctx.lineTo(targetCenterX + 5, pillY + pillH + 3 + bob);
+      ctx.lineTo(targetCenterX, pillY + pillH + 9 + bob);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 
