@@ -820,6 +820,20 @@
       inset 0 0 24px rgba(255, 230, 0, 0.15);
   }
 
+  .board-frame.is-danger {
+    border-color: var(--neon-orange);
+    box-shadow:
+      0 0 38px rgba(255, 123, 0, 0.35),
+      inset 0 0 28px rgba(255, 42, 133, 0.22);
+  }
+
+  .board-frame.is-critical {
+    border-color: var(--neon-magenta);
+    box-shadow:
+      0 0 46px rgba(255, 42, 133, 0.55),
+      inset 0 0 32px rgba(255, 42, 133, 0.32);
+  }
+
   .board-canvas {
     --board-max-h: min(640px, 76dvh);
     --board-max-w: min(320px, 84vw);

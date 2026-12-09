@@ -680,6 +680,8 @@ export class UIController {
     this.els.hudBest.textContent = Math.max(bestScore, snapshot.score).toLocaleString();
     if (this.els.boardFrame) {
       this.els.boardFrame.classList.toggle('is-combo-hot', snapshot.combo >= 2);
+      this.els.boardFrame.classList.toggle('is-danger', snapshot.dangerLevel === 1);
+      this.els.boardFrame.classList.toggle('is-critical', snapshot.dangerLevel >= 2);
     }
     this.els.hudRows.textContent = snapshot.isEndless
       ? `${snapshot.rowsCleared} (W${snapshot.endlessWave})`
