@@ -2,6 +2,7 @@ import { PIECE_STYLES, SPECIAL_DESCRIPTIONS } from '../engine/constants.js';
 import { LEVELS } from '../engine/levels.js';
 import { isSpecialPieceType } from '../engine/pieces.js';
 import { DEFAULT_KEY_BINDINGS, getHighestUnlockedLevel } from '../engine/storage.js';
+import { THEMES } from '../engine/themes.js';
 
 const KEY_LABELS = Object.freeze({
   left: 'Move Left',
@@ -113,6 +114,8 @@ export class UIController {
       settingGhost: document.getElementById('setting-ghost'),
       settingReducedMotion: document.getElementById('setting-reduced-motion'),
       settingStrictProgression: document.getElementById('setting-strict-progression'),
+      menuThemeStrip: document.getElementById('menu-theme-strip'),
+      settingsThemeGrid: document.getElementById('settings-theme-grid'),
       keybindGrid: document.getElementById('keybind-grid'),
       resetFeedback: document.getElementById('reset-feedback'),
     };
@@ -421,6 +424,7 @@ export class UIController {
     if (this.els.settingStrictProgression) {
       this.els.settingStrictProgression.checked = Boolean(settings.strictProgression);
     }
+    this.renderThemePickers(settings.theme || 'neon-void');
     this.renderKeyBindings(settings.keyBindings ?? DEFAULT_KEY_BINDINGS);
 
     const iconText = muted ? '🔇' : '🔊';
@@ -474,6 +478,38 @@ export class UIController {
       return btn;
     });
     this.els.keybindGrid.replaceChildren(...buttons);
+  }
+
+  renderThemePickers(activeThemeId) {
+    const containers = [this.els.menuThemeStrip, this.els.settingsThemeGrid].filter(Boolean);
+    for (const container of containers) {
+      const pills = THEMES.map((t) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'theme-pill-btn';
+        btn.setAttribute('aria-pressed', String(t.id === activeThemeId));
+
+        const dots = document.createElement('span');
+        dots.className = 'theme-dots';
+        dots.setAttribute('aria-hidden', 'true');
+        for (const hex of t.preview) {
+          const dot = document.createElement('span');
+          dot.className = 'theme-dot';
+          dot.style.backgroundColor = hex;
+          dots.append(dot);
+        }
+
+        const label = document.createElement('span');
+        label.textContent = t.name;
+        btn.append(dots, label);
+
+        btn.addEventListener('click', () => {
+          this.callbacks.onSettingsChange({ theme: t.id });
+        });
+        return btn;
+      });
+      container.replaceChildren(...pills);
+    }
   }
 
   showHint(hint, active = true) {

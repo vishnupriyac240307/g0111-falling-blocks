@@ -2,6 +2,7 @@ import { BUFFER_ROWS } from './engine/constants.js';
 import { GameEngine } from './engine/gameEngine.js';
 import { computeStageHint } from './engine/hintAdvisor.js';
 import { ENDLESS_CONFIG, getLevelConfig, MAX_LEVEL } from './engine/levels.js';
+import { getThemeConfig } from './engine/themes.js';
 import {
   loadSaveData,
   recordLevelResult,
@@ -99,12 +100,22 @@ class GameApp {
     const s = this.saveData.settings;
     this.sound.setSettings(s);
     this.input.setKeyBindings(s.keyBindings);
+    this.applyTheme(s.theme);
     this.renderer.setShowGhost(s.showGhost !== false);
     this.effects.setReducedMotion(Boolean(s.reducedMotion));
     this.ui.syncAudioUI(s);
     if (!this.inGameView) {
       this.ui.renderMenuData(this.saveData);
     }
+  }
+
+  applyTheme(themeId) {
+    const theme = getThemeConfig(themeId);
+    const rootStyle = document.documentElement.style;
+    for (const [prop, val] of Object.entries(theme.cssVars)) {
+      rootStyle.setProperty(prop, val);
+    }
+    this.renderer.setVisualTheme?.(theme);
   }
 
   toggleMute() {
@@ -117,6 +128,15 @@ class GameApp {
     if (!this.inGameView) {
       this.ui.renderMenuData(this.saveData);
     }
+  }
+
+  applyTheme(themeId) {
+    const theme = getThemeConfig(themeId);
+    const rootStyle = document.documentElement.style;
+    for (const [prop, val] of Object.entries(theme.cssVars)) {
+      rootStyle.setProperty(prop, val);
+    }
+    this.renderer.setVisualTheme?.(theme);
   }
 
   prepareLevel(levelId) {
