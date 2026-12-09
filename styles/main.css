@@ -809,6 +809,15 @@
     box-shadow:
       0 0 36px rgba(0, 240, 255, 0.2),
       inset 0 0 24px rgba(41, 121, 255, 0.14);
+    transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .board-frame.is-combo-hot {
+    border-color: var(--neon-yellow);
+    box-shadow:
+      0 0 42px rgba(255, 230, 0, 0.42),
+      0 0 18px rgba(184, 41, 255, 0.35),
+      inset 0 0 24px rgba(255, 230, 0, 0.15);
   }
 
   .board-canvas {

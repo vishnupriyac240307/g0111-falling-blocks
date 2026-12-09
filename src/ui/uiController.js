@@ -43,6 +43,7 @@ export class UIController {
     this.calloutTimer = null;
     this.tutorialDismissed = false;
     this.lastSummaryText = '';
+    this.displayedScore = 0;
 
     this.els = {
       menuScreen: document.getElementById('menu-screen'),
@@ -76,6 +77,7 @@ export class UIController {
       hudScore: document.getElementById('hud-score'),
       hudBest: document.getElementById('hud-best'),
       hudRows: document.getElementById('hud-rows'),
+      boardFrame: document.getElementById('board-frame'),
       holdStatusBadge: document.getElementById('hold-status-badge'),
       nextTypeBadge: document.getElementById('next-type-badge'),
       specialInfoText: document.getElementById('special-info-text'),
@@ -665,8 +667,20 @@ export class UIController {
     this.els.hudLevelName.textContent = snapshot.levelName;
     this.els.hudDifficultyPill.textContent = snapshot.difficulty;
 
-    this.els.hudScore.textContent = snapshot.score.toLocaleString();
+    if (snapshot.score === 0) {
+      this.displayedScore = 0;
+    } else if (this.displayedScore < snapshot.score) {
+      const step = Math.max(1, Math.ceil((snapshot.score - this.displayedScore) * 0.25));
+      this.displayedScore = Math.min(snapshot.score, this.displayedScore + step);
+    } else {
+      this.displayedScore = snapshot.score;
+    }
+
+    this.els.hudScore.textContent = this.displayedScore.toLocaleString();
     this.els.hudBest.textContent = Math.max(bestScore, snapshot.score).toLocaleString();
+    if (this.els.boardFrame) {
+      this.els.boardFrame.classList.toggle('is-combo-hot', snapshot.combo >= 2);
+    }
     this.els.hudRows.textContent = snapshot.isEndless
       ? `${snapshot.rowsCleared} (W${snapshot.endlessWave})`
       : `${snapshot.rowsCleared} / ${snapshot.targetRows}`;
