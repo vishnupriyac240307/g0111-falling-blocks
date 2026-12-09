@@ -9,8 +9,10 @@ A polished 2D neon arcade falling-block puzzle game built with HTML5, CSS3, Java
 - **Hold Pocket & 3-Piece Next Queue** for strategic piece banking and combo planning.
 - **Responsive Dual Input**: Keyboard with smooth DAS/ARR horizontal repeat, CW/CCW/180° SRS rotations, anti-repeat guards, and clickable/touch on-screen arcade controls.
 - **Synthesized Web Audio**: Zero-dependency procedural SFX for every action plus adaptive synthwave background music with mute and volume controls.
-- **Local Persistence & Progression**: Tracks all-time & Endless high scores, 1–3 star stage ratings, optional Strict Progression lock, customizable key bindings, and audio/visual preferences in `localStorage`.
-- **Stage Hint Budget & No-Hint Mastery**: 3 tactical hints per stage (with canvas target highlights) plus a `+500` No-Hint Mastery bonus when cleared unaided.
+- **5 Dynamic Visual Themes + Retro CRT Filter**: Switch live between **Neon Void**, **Cyber Synth**, **Emerald Matrix**, **Solar Plasma**, and **Arctic Frost** palettes with matching canvas atmospheres and an optional CRT scanline overlay.
+- **Stage Hint Budget, Coach Mode & Snap Assist**: 3 tactical hints per stage with canvas target beacons, optional live **Auto-Clue Coach**, 2-step next-piece lookahead clues, interactive **Snap** alignment, Game Over tactical debriefs, plus a `+500` No-Hint Mastery bonus when cleared unaided.
+- **Career Profile, Filters & 8 Achievement Medals**: Track lifetime rows, combos, obstacles smashed, and Rainbow clears; filter Stage Select cards by hazard type; and unlock 8 arcade achievement medals with live toast notifications.
+- **Local Persistence & Progression**: Tracks all-time & Endless high scores, 1–3 star stage ratings, campaign mastery bar, optional Strict Progression lock, customizable key bindings, and audio/visual preferences in `localStorage`.
 - **Mobile Touch Gestures & Offline PWA**: Supports direct canvas swipe/tap gestures (`touch-action: none`), shareable score card copy, and offline play via Service Worker (`sw.js`).
 
 ---
@@ -73,11 +75,13 @@ g0111-falling-blocks/
 ├── src/
 │   ├── main.js                  # Game loop (requestAnimationFrame) and subsystem wiring
 │   ├── engine/
+│   │   ├── achievements.js      # 8 arcade achievement medals & unlock evaluator
 │   │   ├── constants.js         # Grid dimensions, piece styles, score constants
-│   │   ├── hintAdvisor.js       # Non-mutating stage clue & best-placement advisor
+│   │   ├── hintAdvisor.js       # 2-step stage clue, snap advisor & Game Over debrief
 │   │   ├── pieces.js            # Standard + complex shapes, SRS wall kicks, bag generator
-│   │   ├── levels.js            # Distinct configurations for Levels 1–4
-│   │   ├── storage.js           # localStorage high scores & settings persistence
+│   │   ├── levels.js            # Distinct configurations for Levels 1–10
+│   │   ├── storage.js           # localStorage stats, stars, themes & settings persistence
+│   │   ├── themes.js            # 5 live CSS & Canvas visual theme palettes
 │   │   └── gameEngine.js        # Core 2D physics, collision, row clear, specials, objectives
 │   ├── audio/
 │   │   └── soundEngine.js       # Web Audio API SFX & adaptive synthwave music
