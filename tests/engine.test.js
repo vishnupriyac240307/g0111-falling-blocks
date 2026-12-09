@@ -9,10 +9,12 @@ import {
   TOTAL_ROWS,
 } from '../src/engine/constants.js';
 import { GameEngine } from '../src/engine/gameEngine.js';
-import { computeStageHint } from '../src/engine/hintAdvisor.js';
+import { analyzeGameOverDebrief, computeStageHint } from '../src/engine/hintAdvisor.js';
 import { LEVELS, MAX_LEVEL } from '../src/engine/levels.js';
 import { DEFAULT_KEY_BINDINGS, getHighestUnlockedLevel } from '../src/engine/storage.js';
 import { getMatrixForRotation } from '../src/engine/pieces.js';
+import { THEMES, getThemeConfig } from '../src/engine/themes.js';
+import { ACHIEVEMENTS, evaluateNewAchievements } from '../src/engine/achievements.js';
 
 function fillCell(engine, row, col, type = 'I', extra = {}) {
   engine.grid[row][col] = {
@@ -457,4 +459,68 @@ test('Default key bindings cover all 9 customizable gameplay actions', () => {
   for (const action of expected) {
     assert.ok(typeof DEFAULT_KEY_BINDINGS[action] === 'string' && DEFAULT_KEY_BINDINGS[action].length > 0);
   }
+});
+
+test('Theme registry provides 5 visual themes with fallback to Neon Void', () => {
+  assert.equal(THEMES.length, 5);
+  const cyber = getThemeConfig('cyber-synth');
+  assert.equal(cyber.id, 'cyber-synth');
+  assert.ok(cyber.cssVars['--neon-cyan'] && cyber.canvas.boardBg);
+  const fallback = getThemeConfig('unknown-theme');
+  assert.equal(fallback.id, 'neon-void');
+});
+
+test('Hint advisor returns 2-step followUpClue and rotDelta for upcoming queue piece', () => {
+  const engine = new GameEngine(1);
+  engine.start();
+  engine.activePiece = makeTestPiece('T', 3, BUFFER_ROWS + 1);
+  engine.nextQueue = ['I', 'O', 'L'];
+  const hint = computeStageHint(engine);
+  assert.ok(hint?.target);
+  assert.equal(typeof hint.target.rotDelta, 'number');
+  assert.ok(hint.followUpClue.includes('Lookahead:'));
+});
+
+test('Snap assist alignActivePieceTo rotates and shifts active piece to recommended target', () => {
+  const engine = new GameEngine(1);
+  engine.start();
+  engine.activePiece = makeTestPiece('T', 3, BUFFER_ROWS + 2);
+  const moved = engine.alignActivePieceTo(1, 1);
+  assert.equal(moved, true);
+  assert.equal(engine.activePiece.x, 1);
+  assert.equal(engine.activePiece.rotation, 1);
+});
+
+test('Game Over tactical debrief diagnoses empty hold pocket, buried gaps, and remaining obstacles', () => {
+  const obsEngine = new GameEngine(4);
+  obsEngine.start();
+  const obsTip = analyzeGameOverDebrief(obsEngine);
+  assert.ok(obsTip.includes('Obstacle Block(s)'));
+
+  const holdEngine = new GameEngine(1);
+  holdEngine.start();
+  holdEngine.holdType = null;
+  const holdTip = analyzeGameOverDebrief(holdEngine);
+  assert.ok(holdTip.includes('Hold pocket'));
+});
+
+test('Achievement evaluator unlocks medals incrementally without duplicates', () => {
+  assert.equal(ACHIEVEMENTS.length, 8);
+  const save = {
+    unlockedAchievements: [],
+    completedLevels: [1],
+    levelStars: { 1: 3 },
+    endlessBestRows: 0,
+    stats: { highestCombo: 3, obstaclesSmashed: 10, rainbowSurges: 0 },
+  };
+  const firstRun = evaluateNewAchievements(save, { noHintClear: true });
+  const ids = firstRun.newlyUnlocked.map((m) => m.id);
+  assert.ok(ids.includes('first-clear'));
+  assert.ok(ids.includes('combo-3x'));
+  assert.ok(ids.includes('demolition'));
+  assert.ok(ids.includes('no-hint-pro'));
+
+  save.unlockedAchievements = firstRun.unlockedIds;
+  const secondRun = evaluateNewAchievements(save, { noHintClear: true });
+  assert.equal(secondRun.newlyUnlocked.length, 0);
 });
