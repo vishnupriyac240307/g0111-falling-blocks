@@ -69,6 +69,7 @@ export class UIController {
       hudLevelCode: document.getElementById('hud-level-code'),
       hudLevelName: document.getElementById('hud-level-name'),
       hudDifficultyPill: document.getElementById('hud-difficulty-pill'),
+      hudProgressPill: document.getElementById('hud-progress-pill'),
       objectivesList: document.getElementById('objectives-list'),
       timerBox: document.getElementById('timer-box'),
       hudTimer: document.getElementById('hud-timer'),
@@ -867,6 +868,14 @@ export class UIController {
     this.els.hudLevelCode.textContent = snapshot.levelCode;
     this.els.hudLevelName.textContent = snapshot.levelName;
     this.els.hudDifficultyPill.textContent = snapshot.difficulty;
+    if (this.els.hudProgressPill) {
+      if (snapshot.isEndless) {
+        this.els.hudProgressPill.textContent = `W${snapshot.endlessWave}`;
+      } else {
+        const pct = Math.min(100, Math.round((snapshot.rowsCleared / Math.max(1, snapshot.targetRows)) * 100));
+        this.els.hudProgressPill.textContent = `${pct}%`;
+      }
+    }
 
     if (snapshot.score === 0) {
       this.displayedScore = 0;
