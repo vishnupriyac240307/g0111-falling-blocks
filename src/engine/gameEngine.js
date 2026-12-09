@@ -452,6 +452,7 @@ export class GameEngine {
 
   hardDrop() {
     if (this.status !== 'playing' || !this.activePiece) return 0;
+    const startY = this.activePiece.y;
     let droppedCells = 0;
     while (
       this.isValidPosition(
@@ -470,8 +471,10 @@ export class GameEngine {
     this.tutorialProgress.dropped = true;
     this.emit('hardDrop', {
       cells: droppedCells,
+      startY,
       x: this.activePiece.x,
       y: this.activePiece.y,
+      matrix: this.activePiece.matrix,
       pieceType: this.activePiece.type,
     });
     this.lockActivePiece();

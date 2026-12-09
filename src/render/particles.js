@@ -9,6 +9,7 @@ export class EffectsManager {
     this.bolts = [];
     this.rowFlashes = [];
     this.cellFlashes = [];
+    this.dropTrails = [];
     this.popups = [];
     this.shakeMs = 0;
     this.shakeIntensity = 0;
@@ -25,6 +26,7 @@ export class EffectsManager {
     this.bolts = [];
     this.rowFlashes = [];
     this.cellFlashes = [];
+    this.dropTrails = [];
     this.popups = [];
     this.shakeMs = 0;
     this.shakeIntensity = 0;
@@ -97,6 +99,29 @@ export class EffectsManager {
     });
   }
 
+  spawnDropTrail(x, startY, endY, matrix, cellSize, offsetRows, color = '#00f0ff') {
+    if (this.reducedMotion || !matrix || endY <= startY) return;
+    const cols = new Set();
+    for (let r = 0; r < matrix.length; r += 1) {
+      for (let c = 0; c < matrix[r].length; c += 1) {
+        if (matrix[r][c]) cols.add(x + c);
+      }
+    }
+    const topPx = Math.max(0, (startY - offsetRows) * cellSize);
+    const botPx = Math.max(topPx, (endY - offsetRows + 1) * cellSize);
+    for (const col of cols) {
+      this.dropTrails.push({
+        x: col * cellSize,
+        y: topPx,
+        width: cellSize,
+        height: botPx - topPx,
+        color,
+        life: 0,
+        maxLife: 210,
+      });
+    }
+  }
+
   spawnLandingFlash(cells, cellSize, offsetRows) {
     if (this.reducedMotion || !cells?.length) return;
     for (const c of cells) {
@@ -166,6 +191,11 @@ export class EffectsManager {
     this.cellFlashes = this.cellFlashes.filter((cf) => {
       cf.life += dtMs;
       return cf.life < cf.maxLife;
+    });
+
+    this.dropTrails = this.dropTrails.filter((tr) => {
+      tr.life += dtMs;
+      return tr.life < tr.maxLife;
     });
 
     this.popups = this.popups.filter((pop) => {
@@ -245,6 +275,19 @@ export class EffectsManager {
       ctx.shadowColor = p.color;
       ctx.shadowBlur = 8;
       ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      ctx.restore();
+    }
+
+    // Hard-Drop Motion Trails
+    for (const tr of this.dropTrails) {
+      const alpha = (1 - tr.life / tr.maxLife) * 0.35;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const grad = ctx.createLinearGradient(0, tr.y, 0, tr.y + tr.height);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      grad.addColorStop(1, tr.color);
+      ctx.fillStyle = grad;
+      ctx.fillRect(tr.x + 2, tr.y, tr.width - 4, tr.height);
       ctx.restore();
     }
 

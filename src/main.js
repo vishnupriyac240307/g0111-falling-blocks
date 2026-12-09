@@ -1,4 +1,4 @@
-import { BUFFER_ROWS } from './engine/constants.js';
+import { BUFFER_ROWS, PIECE_STYLES } from './engine/constants.js';
 import { GameEngine } from './engine/gameEngine.js';
 import { computeStageHint } from './engine/hintAdvisor.js';
 import { ENDLESS_CONFIG, getLevelConfig, MAX_LEVEL } from './engine/levels.js';
@@ -355,6 +355,17 @@ class GameApp {
           break;
         case 'rotate':
           this.sound.playRotate();
+          break;
+        case 'hardDrop':
+          this.effects.spawnDropTrail(
+            ev.x,
+            ev.startY,
+            ev.y,
+            ev.matrix,
+            cell,
+            BUFFER_ROWS,
+            PIECE_STYLES[ev.pieceType]?.color ?? '#00f0ff',
+          );
           break;
         case 'hold':
           this.sound.playHold();
