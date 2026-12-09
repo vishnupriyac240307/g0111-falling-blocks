@@ -114,6 +114,7 @@ export class UIController {
       settingGhost: document.getElementById('setting-ghost'),
       settingReducedMotion: document.getElementById('setting-reduced-motion'),
       settingStrictProgression: document.getElementById('setting-strict-progression'),
+      settingCrt: document.getElementById('setting-crt'),
       menuThemeStrip: document.getElementById('menu-theme-strip'),
       settingsThemeGrid: document.getElementById('settings-theme-grid'),
       keybindGrid: document.getElementById('keybind-grid'),
@@ -260,6 +261,9 @@ export class UIController {
       this.callbacks.onSettingsChange({
         strictProgression: this.els.settingStrictProgression.checked,
       });
+    });
+    this.els.settingCrt.addEventListener('change', () => {
+      this.callbacks.onSettingsChange({ crtEffect: this.els.settingCrt.checked });
     });
     document.getElementById('reset-progress-btn').addEventListener('click', () => {
       this.callbacks.onResetProgress();
@@ -423,6 +427,9 @@ export class UIController {
     this.els.settingReducedMotion.checked = Boolean(settings.reducedMotion);
     if (this.els.settingStrictProgression) {
       this.els.settingStrictProgression.checked = Boolean(settings.strictProgression);
+    }
+    if (this.els.settingCrt) {
+      this.els.settingCrt.checked = Boolean(settings.crtEffect);
     }
     this.renderThemePickers(settings.theme || 'neon-void');
     this.renderKeyBindings(settings.keyBindings ?? DEFAULT_KEY_BINDINGS);

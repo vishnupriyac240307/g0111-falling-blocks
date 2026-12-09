@@ -37,6 +37,7 @@ const DEFAULT_SAVE = {
     showGhost: true,
     reducedMotion: false,
     strictProgression: false,
+    crtEffect: false,
     theme: 'neon-void',
     keyBindings: { ...DEFAULT_KEY_BINDINGS },
   },

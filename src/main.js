@@ -103,6 +103,7 @@ class GameApp {
     this.applyTheme(s.theme);
     this.renderer.setShowGhost(s.showGhost !== false);
     this.effects.setReducedMotion(Boolean(s.reducedMotion));
+    document.body.classList.toggle('crt-active', Boolean(s.crtEffect));
     this.ui.syncAudioUI(s);
     if (!this.inGameView) {
       this.ui.renderMenuData(this.saveData);
