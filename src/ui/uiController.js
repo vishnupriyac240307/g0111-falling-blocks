@@ -117,6 +117,8 @@ export class UIController {
       settingReducedMotion: document.getElementById('setting-reduced-motion'),
       settingStrictProgression: document.getElementById('setting-strict-progression'),
       settingCrt: document.getElementById('setting-crt'),
+      settingAutoCoach: document.getElementById('setting-auto-coach'),
+      coachToggleBtn: document.getElementById('coach-toggle-btn'),
       menuThemeStrip: document.getElementById('menu-theme-strip'),
       settingsThemeGrid: document.getElementById('settings-theme-grid'),
       keybindGrid: document.getElementById('keybind-grid'),
@@ -154,6 +156,10 @@ export class UIController {
     document.getElementById('hint-card-btn').addEventListener('click', (e) => {
       e.currentTarget.blur();
       this.callbacks.onRequestHint();
+    });
+    this.els.coachToggleBtn?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      this.callbacks.onToggleCoach?.();
     });
     document.getElementById('hud-help-btn').addEventListener('click', (e) => {
       e.currentTarget.blur();
@@ -266,6 +272,9 @@ export class UIController {
     });
     this.els.settingCrt.addEventListener('change', () => {
       this.callbacks.onSettingsChange({ crtEffect: this.els.settingCrt.checked });
+    });
+    this.els.settingAutoCoach?.addEventListener('change', () => {
+      this.callbacks.onSettingsChange({ autoCoach: this.els.settingAutoCoach.checked });
     });
     document.getElementById('reset-progress-btn').addEventListener('click', () => {
       this.callbacks.onResetProgress();
@@ -433,6 +442,14 @@ export class UIController {
     if (this.els.settingCrt) {
       this.els.settingCrt.checked = Boolean(settings.crtEffect);
     }
+    const coachOn = settings.autoCoach !== false;
+    if (this.els.settingAutoCoach) {
+      this.els.settingAutoCoach.checked = coachOn;
+    }
+    if (this.els.coachToggleBtn) {
+      this.els.coachToggleBtn.textContent = coachOn ? 'Coach: ON' : 'Coach: OFF';
+      this.els.coachToggleBtn.setAttribute('aria-pressed', String(coachOn));
+    }
     this.renderThemePickers(settings.theme || 'neon-void');
     this.renderKeyBindings(settings.keyBindings ?? DEFAULT_KEY_BINDINGS);
 
@@ -527,6 +544,11 @@ export class UIController {
     this.els.hintMoveText.textContent = hint.moveClue || '';
     this.els.hintStageText.textContent = hint.stageClue || '';
     this.els.hintCard.classList.toggle('is-active', active);
+  }
+
+  updateLiveCoachClue(clueText) {
+    if (!this.els.hintStageText || this.els.hintStageText.textContent === clueText) return;
+    this.els.hintStageText.textContent = clueText;
   }
 
   showHintExhausted() {

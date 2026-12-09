@@ -147,7 +147,10 @@
         <div id="hint-card" class="hud-card hint-card" aria-live="polite">
           <div class="hint-head">
             <h2 id="hint-headline" class="hud-card-title">Stage Clue</h2>
-            <button id="hint-card-btn" type="button" class="btn-link">Clue (H)</button>
+            <div class="hint-head-actions">
+              <button id="coach-toggle-btn" type="button" class="btn-link" aria-pressed="true">Coach: ON</button>
+              <button id="hint-card-btn" type="button" class="btn-link">Clue (H)</button>
+            </div>
           </div>
           <p id="hint-move-text" class="hint-move-text">Press H or Hint for a live target placement.</p>
           <p id="hint-stage-text" class="hint-stage-text"></p>
@@ -389,6 +392,10 @@
         <label class="setting-toggle" for="setting-crt">
           <span>Retro CRT Scanlines &amp; Glow</span>
           <input id="setting-crt" type="checkbox">
+        </label>
+        <label class="setting-toggle" for="setting-auto-coach">
+          <span>Auto Stage Coach Clues</span>
+          <input id="setting-auto-coach" type="checkbox" checked>
         </label>
       </div>
       <div class="dialog-box">

@@ -764,6 +764,12 @@
     gap: 0.4rem;
   }
 
+  .hint-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
   .hint-head .hud-card-title {
     margin-block-end: 0;
     color: var(--neon-yellow);

@@ -346,6 +346,11 @@ function adviseStandardPiece(engine, piece) {
   };
 }
 
+export function getLiveStageClue(engine) {
+  if (!engine) return '';
+  return buildStageClue(engine);
+}
+
 /**
  * Computes a non-mutating, stage-aware tactical clue for the active game state.
  */

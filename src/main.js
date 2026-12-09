@@ -1,6 +1,6 @@
 import { BUFFER_ROWS, PIECE_STYLES } from './engine/constants.js';
 import { GameEngine } from './engine/gameEngine.js';
-import { computeStageHint } from './engine/hintAdvisor.js';
+import { computeStageHint, getLiveStageClue } from './engine/hintAdvisor.js';
 import { ENDLESS_CONFIG, getLevelConfig, MAX_LEVEL } from './engine/levels.js';
 import { getThemeConfig } from './engine/themes.js';
 import {
@@ -66,6 +66,7 @@ class GameApp {
       onRestartLevel: () => this.restartCurrentLevel(),
       onNextLevel: () => this.prepareLevel(Math.min(MAX_LEVEL, this.engine.level + 1)),
       onRequestHint: () => this.triggerStageHint(),
+      onToggleCoach: () => this.applySettings({ autoCoach: this.saveData.settings.autoCoach === false }),
       onTogglePause: () => this.handleInputAction('pause'),
       onResume: () => this.resumeFromPause(),
       onReturnToMenu: () => this.returnToMenu(),
@@ -610,6 +611,9 @@ class GameApp {
       this.renderer.renderGame(this.engine, dtMs, reducedMotion, this.activeHintTarget);
       const bestRef = this.engine.isEndless ? this.saveData.endlessBestScore : this.saveData.bestScore;
       this.ui.updateHud(this.engine.getHudSnapshot(), bestRef);
+      if (this.saveData.settings.autoCoach !== false && this.engine.status === 'playing') {
+        this.ui.updateLiveCoachClue(getLiveStageClue(this.engine));
+      }
     }
 
     requestAnimationFrame((ts) => this.loop(ts));
