@@ -1,6 +1,6 @@
 import { BUFFER_ROWS, PIECE_STYLES } from './engine/constants.js';
 import { GameEngine } from './engine/gameEngine.js';
-import { computeStageHint, getLiveStageClue } from './engine/hintAdvisor.js';
+import { analyzeGameOverDebrief, computeStageHint, getLiveStageClue } from './engine/hintAdvisor.js';
 import { ENDLESS_CONFIG, getLevelConfig, MAX_LEVEL } from './engine/levels.js';
 import { getThemeConfig } from './engine/themes.js';
 import {
@@ -303,7 +303,11 @@ class GameApp {
         this.ui.closeAllDialogs();
         this.engine.togglePause();
       } else if (this.engine.status === 'game_over') {
-        this.ui.openGameOver(this.engine.getHudSnapshot(), this.engine.gameOverReason || 'Arena Overflow');
+        this.ui.openGameOver(
+          this.engine.getHudSnapshot(),
+          this.engine.gameOverReason || 'Arena Overflow',
+          analyzeGameOverDebrief(this.engine),
+        );
       }
       return;
     }
@@ -580,7 +584,7 @@ class GameApp {
             completed: false,
             endless: snap.isEndless,
           });
-          this.ui.openGameOver(snap, ev.reason);
+          this.ui.openGameOver(snap, ev.reason, analyzeGameOverDebrief(this.engine));
           break;
         }
         default:

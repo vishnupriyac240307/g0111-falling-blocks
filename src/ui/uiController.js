@@ -107,6 +107,7 @@ export class UIController {
       gameOverDialog: document.getElementById('game-over-dialog'),
       gameOverReason: document.getElementById('gameover-reason'),
       gameOverStats: document.getElementById('gameover-stats'),
+      gameOverDebrief: document.getElementById('gameover-debrief'),
 
       victoryDialog: document.getElementById('victory-dialog'),
       victoryStats: document.getElementById('victory-stats'),
@@ -643,9 +644,13 @@ export class UIController {
     this.openDialog(this.els.completeDialog);
   }
 
-  openGameOver(snapshot, reason) {
+  openGameOver(snapshot, reason, debrief = '') {
     this.lastSummaryText = formatScoreCard(snapshot, { outcome: 'Game Over' });
     this.els.gameOverReason.textContent = reason;
+    if (this.els.gameOverDebrief) {
+      this.els.gameOverDebrief.textContent =
+        debrief || 'Coach Debrief: Keep the surface flat and watch your 3-piece Next Queue.';
+    }
     const rowsValue = snapshot.isEndless
       ? `${snapshot.rowsCleared} (Wave ${snapshot.endlessWave})`
       : `${snapshot.rowsCleared} / ${snapshot.targetRows}`;

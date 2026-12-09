@@ -458,3 +458,36 @@ export function computeStageHint(engine) {
   }
   return result;
 }
+
+/**
+ * Analyzes the final board & stats to provide an actionable tip for the player's next attempt.
+ */
+export function analyzeGameOverDebrief(engine) {
+  if (!engine) return '';
+  let holes = 0;
+  for (let c = 0; c < COLS; c += 1) {
+    let seen = false;
+    for (let r = 0; r < TOTAL_ROWS; r += 1) {
+      if (engine.grid[r][c] !== null) seen = true;
+      else if (seen) holes += 1;
+    }
+  }
+
+  const obsLeft = engine.countActiveObstacles();
+  if (engine.remainingMs !== null && engine.remainingMs <= 0) {
+    return 'Coach Debrief: Time expired — use Space hard-drops and aim Rainbow Blocks at ≤3-gap rows to clear faster.';
+  }
+  if (obsLeft > 0) {
+    return `Coach Debrief: ${obsLeft} Obstacle Block(s) blocked lower rows — save Bombs or Lightning in Hold (C) to dismantle them early.`;
+  }
+  if (!engine.holdType) {
+    return 'Coach Debrief: Your Hold pocket (C) stayed empty — bank awkward pieces or Bombs whenever your stack rises.';
+  }
+  if (holes >= 6) {
+    return `Coach Debrief: ${holes} buried gap(s) pushed your stack up — press H for Hint alignment or rotate CCW (Z) to keep layers flat.`;
+  }
+  if (engine.hintsUsed === 0 && engine.hintsRemaining > 0) {
+    return 'Coach Debrief: You still had 3 Hints (H) available — trigger a Hint whenever the top rows get tight!';
+  }
+  return 'Coach Debrief: Keep the center 4 columns slightly lower than the outer lanes so pieces always have room to spawn.';
+}
