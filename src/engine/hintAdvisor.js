@@ -339,11 +339,82 @@ function adviseStandardPiece(engine, piece) {
     stageClue: buildStageClue(engine),
     target: {
       kind: 'piece',
+      x: best.x,
       col: best.minCol,
       row: best.landY,
+      rot: best.rot,
+      rotDelta,
       cells: best.cells,
     },
   };
+}
+
+function buildFollowUpClue(engine, primaryHint) {
+  const nextType = engine.nextQueue?.[0] ?? engine.nextType;
+  if (!nextType || !primaryHint?.target) return '';
+
+  const nextName = PIECE_STYLES[nextType]?.name ?? nextType;
+  if (nextType === SPECIAL_TYPES.BOMB || nextType === SPECIAL_TYPES.LIGHTNING) {
+    return `Lookahead: ${nextName} is next — line up its blast/zap or Hold (C) to save it.`;
+  }
+  if (nextType === SPECIAL_TYPES.RAINBOW) {
+    return 'Lookahead: Rainbow Block is next — leave a row with ≤3 gaps for an instant Prism Clear!';
+  }
+
+  // Clone grid and apply primary cells for 2-step lookahead
+  const simGrid = engine.grid.map((r) => r.map((c) => (c ? { ...c } : null)));
+  if (primaryHint.target.kind === 'piece' && primaryHint.target.cells) {
+    for (const cell of primaryHint.target.cells) {
+      if (cell.row >= 0 && cell.row < TOTAL_ROWS && cell.col >= 0 && cell.col < COLS) {
+        simGrid[cell.row][cell.col] = { type: 'sim', color: '#fff', special: false };
+      }
+    }
+  }
+
+  // Check if nextType can clear a row on simGrid
+  const maxRot = nextType === 'O' || nextType === 'PLUS' ? 1 : 4;
+  let bestFollow = null;
+  for (let rot = 0; rot < maxRot; rot += 1) {
+    const mat = getMatrixForRotation(nextType, rot);
+    for (let x = -2; x < COLS; x += 1) {
+      let fits = true;
+      let y = BUFFER_ROWS;
+      const validAt = (ty) => {
+        for (let r = 0; r < mat.length; r += 1) {
+          for (let c = 0; c < mat[r].length; c += 1) {
+            if (!mat[r][c]) continue;
+            const bx = x + c;
+            const by = ty + r;
+            if (bx < 0 || bx >= COLS || by < 0 || by >= TOTAL_ROWS || simGrid[by][bx] !== null) {
+              return false;
+            }
+          }
+        }
+        return true;
+      };
+      if (!validAt(y)) {
+        fits = false;
+      } else {
+        while (validAt(y + 1)) y += 1;
+      }
+      if (!fits) continue;
+      const { score, clearedRows } = evaluateGridPlacement(simGrid, mat, x, y);
+      if (clearedRows > 0 && (!bestFollow || score > bestFollow.score)) {
+        let minCol = COLS;
+        for (let r = 0; r < mat.length; r += 1) {
+          for (let c = 0; c < mat[r].length; c += 1) {
+            if (mat[r][c]) minCol = Math.min(minCol, x + c);
+          }
+        }
+        bestFollow = { minCol, clearedRows, score };
+      }
+    }
+  }
+
+  if (bestFollow) {
+    return `Lookahead: Follow with ${nextName} in Col ${bestFollow.minCol + 1} for ${bestFollow.clearedRows} more row(s)!`;
+  }
+  return `Lookahead: ${nextName} is queued next — keep the surface level after this drop.`;
 }
 
 export function getLiveStageClue(engine) {
@@ -365,14 +436,19 @@ export function computeStageHint(engine) {
   }
 
   const piece = engine.activePiece;
+  let result = null;
   if (piece.type === SPECIAL_TYPES.BOMB) {
-    return adviseBomb(engine, piece);
+    result = adviseBomb(engine, piece);
+  } else if (piece.type === SPECIAL_TYPES.LIGHTNING) {
+    result = adviseLightning(engine, piece);
+  } else if (piece.type === SPECIAL_TYPES.RAINBOW) {
+    result = adviseRainbow(engine, piece);
+  } else {
+    result = adviseStandardPiece(engine, piece);
   }
-  if (piece.type === SPECIAL_TYPES.LIGHTNING) {
-    return adviseLightning(engine, piece);
+
+  if (result) {
+    result.followUpClue = buildFollowUpClue(engine, result);
   }
-  if (piece.type === SPECIAL_TYPES.RAINBOW) {
-    return adviseRainbow(engine, piece);
-  }
-  return adviseStandardPiece(engine, piece);
+  return result;
 }

@@ -70,6 +70,7 @@ export class UIController {
       hintCard: document.getElementById('hint-card'),
       hintHeadline: document.getElementById('hint-headline'),
       hintMoveText: document.getElementById('hint-move-text'),
+      hintFollowupText: document.getElementById('hint-followup-text'),
       hintStageText: document.getElementById('hint-stage-text'),
       hudHintBtn: document.getElementById('hud-hint-btn'),
       hintCardBtn: document.getElementById('hint-card-btn'),
@@ -542,6 +543,14 @@ export class UIController {
     if (!hint) return;
     this.els.hintHeadline.textContent = hint.headline || 'STAGE CLUE';
     this.els.hintMoveText.textContent = hint.moveClue || '';
+    if (this.els.hintFollowupText) {
+      if (hint.followUpClue) {
+        this.els.hintFollowupText.textContent = hint.followUpClue;
+        this.els.hintFollowupText.hidden = false;
+      } else {
+        this.els.hintFollowupText.hidden = true;
+      }
+    }
     this.els.hintStageText.textContent = hint.stageClue || '';
     this.els.hintCard.classList.toggle('is-active', active);
   }
@@ -554,12 +563,14 @@ export class UIController {
   showHintExhausted() {
     this.els.hintHeadline.textContent = 'HINT BUDGET EMPTY';
     this.els.hintMoveText.textContent = '0 hints remaining this stage — trust your instincts!';
+    if (this.els.hintFollowupText) this.els.hintFollowupText.hidden = true;
     this.els.hintCard.classList.remove('is-active');
   }
 
   resetHintForLevel(levelConfig) {
     this.els.hintHeadline.textContent = 'STAGE CLUE';
     this.els.hintMoveText.textContent = 'Press H or click Hint (3 per stage) for a live target placement.';
+    if (this.els.hintFollowupText) this.els.hintFollowupText.hidden = true;
     this.els.hintStageText.textContent = levelConfig.stageClue || levelConfig.introTip;
     this.els.hintCard.classList.remove('is-active');
   }
