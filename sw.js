@@ -1,4 +1,4 @@
-const CACHE_NAME = 'g0111-falling-blocks-v1';
+const CACHE_NAME = 'g0111-falling-blocks-v2';
 
 const PRECACHE_ASSETS = [
   './',
@@ -8,12 +8,14 @@ const PRECACHE_ASSETS = [
   './assets/icon.svg',
   './src/main.js',
   './src/audio/soundEngine.js',
+  './src/engine/achievements.js',
   './src/engine/constants.js',
   './src/engine/gameEngine.js',
   './src/engine/hintAdvisor.js',
   './src/engine/levels.js',
   './src/engine/pieces.js',
   './src/engine/storage.js',
+  './src/engine/themes.js',
   './src/input/inputController.js',
   './src/render/canvasRenderer.js',
   './src/render/particles.js',
