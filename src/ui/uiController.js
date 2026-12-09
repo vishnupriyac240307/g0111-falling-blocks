@@ -49,6 +49,8 @@ export class UIController {
     this.tutorialDismissed = false;
     this.lastSummaryText = '';
     this.displayedScore = 0;
+    this.levelFilter = 'all';
+    this.lastSaveData = null;
 
     this.els = {
       menuScreen: document.getElementById('menu-screen'),
@@ -57,6 +59,7 @@ export class UIController {
       menuBestScore: document.getElementById('menu-best-score'),
       menuEndlessBest: document.getElementById('menu-endless-best'),
       playBtn: document.getElementById('play-btn'),
+      levelFilterBar: document.getElementById('level-filter-bar'),
       masterySummary: document.getElementById('mastery-summary'),
       masteryFill: document.getElementById('mastery-fill'),
       menuMuteBtn: document.getElementById('menu-mute-btn'),
@@ -161,6 +164,19 @@ export class UIController {
     });
     document.getElementById('menu-profile-btn')?.addEventListener('click', () => {
       this.callbacks.onOpenProfile?.();
+    });
+    this.els.levelFilterBar?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      this.levelFilter = btn.dataset.filter;
+      for (const pill of this.els.levelFilterBar.querySelectorAll('[data-filter]')) {
+        const active = pill === btn;
+        pill.classList.toggle('is-active', active);
+        pill.setAttribute('aria-pressed', String(active));
+      }
+      if (this.lastSaveData) {
+        this.renderLevelCards(this.lastSaveData);
+      }
     });
     this.els.menuMuteBtn.addEventListener('click', () => this.callbacks.onToggleMute());
     this.els.gameMuteBtn.addEventListener('click', () => this.callbacks.onToggleMute());
@@ -378,6 +394,7 @@ export class UIController {
   }
 
   renderMenuData(saveData) {
+    this.lastSaveData = saveData;
     this.els.menuBestScore.textContent = saveData.bestScore.toLocaleString();
     if (this.els.menuEndlessBest) {
       this.els.menuEndlessBest.textContent = (saveData.endlessBestScore ?? 0).toLocaleString();
@@ -398,10 +415,20 @@ export class UIController {
           : 'Play Arcade';
     }
     this.syncAudioUI(saveData.settings);
+    this.renderLevelCards(saveData);
+  }
 
+  renderLevelCards(saveData) {
     const unlockedUpTo = getHighestUnlockedLevel(saveData);
+    const filteredLevels = LEVELS.filter((lvl) => {
+      if (this.levelFilter === 'timed') return lvl.objectives.timeLimitSeconds > 0;
+      if (this.levelFilter === 'obstacles') return lvl.initialObstacles.length > 0;
+      if (this.levelFilter === 'storm') return Boolean(lvl.stormWaves || lvl.allowComplexShapes);
+      if (this.levelFilter === 'cleared') return saveData.completedLevels.includes(lvl.id);
+      return true;
+    });
 
-    const cards = LEVELS.map((lvl) => {
+    const cards = filteredLevels.map((lvl) => {
       const isLocked = lvl.id > unlockedUpTo;
       const card = document.createElement('article');
       card.className = `level-card${isLocked ? ' is-locked' : ''}`;
@@ -426,6 +453,22 @@ export class UIController {
       const desc = document.createElement('p');
       desc.className = 'level-card-desc';
       desc.textContent = lvl.description;
+
+      const hazardRow = document.createElement('div');
+      hazardRow.className = 'card-hazard-row';
+      const tags = [];
+      if (lvl.objectives.timeLimitSeconds > 0) tags.push(`⏱ ${lvl.objectives.timeLimitSeconds}s`);
+      if (lvl.initialObstacles.length > 0) tags.push(`🛡 ${lvl.initialObstacles.length} Obs`);
+      if (lvl.restrictedZones) tags.push('⚡ Lasers');
+      if (lvl.stormWaves) tags.push('🌀 Storm');
+      if (lvl.allowComplexShapes) tags.push('✚ Pentomino');
+      if (tags.length === 0) tags.push('✦ Training');
+      for (const t of tags) {
+        const chip = document.createElement('span');
+        chip.className = 'card-hazard-tag';
+        chip.textContent = t;
+        hazardRow.append(chip);
+      }
 
       const meta = document.createElement('div');
       meta.className = 'level-card-meta';
@@ -460,9 +503,17 @@ export class UIController {
         playBtn.addEventListener('click', () => this.callbacks.onSelectLevel(lvl.id));
       }
 
-      card.append(top, title, desc, meta, playBtn);
+      card.append(top, title, desc, hazardRow, meta, playBtn);
       return card;
     });
+
+    if (cards.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'section-hint';
+      empty.textContent = 'No stages match this filter yet — clear a stage first!';
+      this.els.levelCardsGrid.replaceChildren(empty);
+      return;
+    }
 
     this.els.levelCardsGrid.replaceChildren(...cards);
   }

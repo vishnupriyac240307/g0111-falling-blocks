@@ -467,6 +467,50 @@
     block-size: 6px;
   }
 
+  .level-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-block-end: 0.9rem;
+  }
+
+  .filter-pill {
+    padding: 0.3rem 0.78rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(10, 16, 38, 0.75);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+  }
+
+  .filter-pill:hover {
+    border-color: var(--neon-cyan);
+    color: var(--text-primary);
+  }
+
+  .filter-pill[aria-pressed="true"] {
+    border-color: var(--neon-cyan);
+    background: rgba(0, 240, 255, 0.16);
+    color: var(--neon-cyan);
+  }
+
+  .card-hazard-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .card-hazard-tag {
+    padding: 0.12rem 0.42rem;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 0.68rem;
+    color: var(--text-secondary);
+  }
+
   .level-cards-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
