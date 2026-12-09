@@ -38,6 +38,7 @@
           <span class="mute-icon" aria-hidden="true">🔊</span>
           <span class="mute-label">Sound On</span>
         </button>
+        <button id="menu-profile-btn" type="button" class="btn btn-ghost">Profile</button>
         <button id="menu-settings-btn" type="button" class="btn btn-ghost">Settings</button>
       </div>
     </header>
@@ -372,6 +373,25 @@
       <div class="dialog-actions">
         <form method="dialog">
           <button type="submit" class="btn btn-primary" autofocus>Got It</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="profile-dialog" class="arcade-dialog dialog-wide" closedby="any" aria-labelledby="profile-title">
+    <div class="dialog-body">
+      <h1 id="profile-title" class="dialog-title">Arcade Profile &amp; Career Stats</h1>
+      <p class="dialog-subtitle">Lifetime telemetry across all 10 campaign arenas and Endless Survival.</p>
+      <div id="profile-stats-grid" class="stats-summary"></div>
+      <div class="dialog-box">
+        <h2>Achievement Medals</h2>
+        <div id="profile-achievements-grid" class="achievements-grid">
+          <p class="dialog-text">Play stages and unleash special blocks to earn medals.</p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <form method="dialog">
+          <button type="submit" class="btn btn-primary" autofocus>Close</button>
         </form>
       </div>
     </div>

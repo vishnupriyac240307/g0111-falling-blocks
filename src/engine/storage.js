@@ -30,6 +30,14 @@ const DEFAULT_SAVE = {
   levelStars: defaultLevelStars,
   completedLevels: [],
   totalRowsCleared: 0,
+  stats: {
+    gamesPlayed: 0,
+    bombsDetonated: 0,
+    lightningFired: 0,
+    rainbowSurges: 0,
+    highestCombo: 0,
+    obstaclesSmashed: 0,
+  },
   settings: {
     sfxVolume: 0.75,
     musicVolume: 0.45,
@@ -78,6 +86,10 @@ export function loadSaveData() {
         ? parsed.completedLevels.filter((n) => Number.isInteger(n) && n >= 1 && n <= MAX_LEVEL)
         : [],
       totalRowsCleared: Number(parsed.totalRowsCleared) || 0,
+      stats: {
+        ...DEFAULT_SAVE.stats,
+        ...(parsed.stats ?? {}),
+      },
       settings: {
         ...DEFAULT_SAVE.settings,
         ...(parsed.settings ?? {}),
@@ -123,6 +135,21 @@ export function recordLevelResult({ levelId, score, rowsCleared, completed, endl
       save.completedLevels.push(levelId);
       save.completedLevels.sort((a, b) => a - b);
     }
+  }
+  writeSaveData(save);
+  return save;
+}
+
+export function recordCareerStats(delta = {}) {
+  const save = loadSaveData();
+  const s = save.stats;
+  s.gamesPlayed += delta.gamesPlayed ?? 0;
+  s.bombsDetonated += delta.bombsDetonated ?? 0;
+  s.lightningFired += delta.lightningFired ?? 0;
+  s.rainbowSurges += delta.rainbowSurges ?? 0;
+  s.obstaclesSmashed += delta.obstaclesSmashed ?? 0;
+  if ((delta.maxCombo ?? 0) > s.highestCombo) {
+    s.highestCombo = delta.maxCombo;
   }
   writeSaveData(save);
   return save;

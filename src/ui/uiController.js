@@ -121,6 +121,9 @@ export class UIController {
       victoryStats: document.getElementById('victory-stats'),
 
       howToDialog: document.getElementById('how-to-play-dialog'),
+      profileDialog: document.getElementById('profile-dialog'),
+      profileStatsGrid: document.getElementById('profile-stats-grid'),
+      profileAchievementsGrid: document.getElementById('profile-achievements-grid'),
       settingsDialog: document.getElementById('settings-dialog'),
 
       settingSfx: document.getElementById('setting-sfx-volume'),
@@ -155,6 +158,9 @@ export class UIController {
     document.getElementById('menu-settings-btn').addEventListener('click', () => {
       this.els.resetFeedback.textContent = '';
       this.openDialog(this.els.settingsDialog);
+    });
+    document.getElementById('menu-profile-btn')?.addEventListener('click', () => {
+      this.callbacks.onOpenProfile?.();
     });
     this.els.menuMuteBtn.addEventListener('click', () => this.callbacks.onToggleMute());
     this.els.gameMuteBtn.addEventListener('click', () => this.callbacks.onToggleMute());
@@ -651,6 +657,22 @@ export class UIController {
 
   openPauseMenu() {
     this.openDialog(this.els.pauseDialog);
+  }
+
+  openProfileModal(saveData) {
+    if (!this.els.profileDialog || !this.els.profileStatsGrid) return;
+    const s = saveData.stats ?? {};
+    this.renderSummaryTiles(this.els.profileStatsGrid, [
+      ['BEST ARCADE SCORE', saveData.bestScore.toLocaleString()],
+      ['ENDLESS BEST', (saveData.endlessBestScore ?? 0).toLocaleString()],
+      ['TOTAL ROWS CLEARED', saveData.totalRowsCleared.toLocaleString()],
+      ['GAMES PLAYED', String(s.gamesPlayed ?? 0)],
+      ['MAX COMBO STREAK', `${s.highestCombo ?? 0}x`],
+      ['BOMBS DETONATED', String(s.bombsDetonated ?? 0)],
+      ['LIGHTNING ZAPS', String(s.lightningFired ?? 0)],
+      ['OBSTACLES SMASHED', String(s.obstaclesSmashed ?? 0)],
+    ]);
+    this.openDialog(this.els.profileDialog);
   }
 
   openLevelComplete(snapshot, bonus, stars = 1, noHintBonus = 0) {

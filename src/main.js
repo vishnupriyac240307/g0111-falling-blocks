@@ -6,6 +6,7 @@ import { getThemeConfig } from './engine/themes.js';
 import {
   getNextResumeLevel,
   loadSaveData,
+  recordCareerStats,
   recordLevelResult,
   resetAllProgress,
   updateSettings,
@@ -75,6 +76,7 @@ class GameApp {
       onReturnToMenu: () => this.returnToMenu(),
       onToggleMute: () => this.toggleMute(),
       onOpenHelpDuringGame: () => this.openHelpDuringGame(),
+      onOpenProfile: () => this.ui.openProfileModal(this.saveData),
       onSubDialogClosed: () => this.handleSubDialogClosed(),
       onSettingsChange: (partial) => this.applySettings(partial),
       onResetProgress: () => this.handleResetProgress(),
@@ -367,6 +369,9 @@ class GameApp {
 
     for (const ev of events) {
       switch (ev.type) {
+        case 'levelStart':
+          this.saveData = recordCareerStats({ gamesPlayed: 1 });
+          break;
         case 'move':
           this.sound.playMove();
           break;
@@ -439,6 +444,10 @@ class GameApp {
         }
         case 'bombExplode': {
           this.sound.playBomb();
+          this.saveData = recordCareerStats({
+            bombsDetonated: 1,
+            obstaclesSmashed: ev.obstaclesBroken ?? 0,
+          });
           this.effects.triggerShake(10, 320);
           const bx = (ev.col + 0.5) * cell;
           const by = (ev.row - BUFFER_ROWS + 0.5) * cell;
@@ -459,6 +468,10 @@ class GameApp {
         }
         case 'lightningStrike': {
           this.sound.playLightning();
+          this.saveData = recordCareerStats({
+            lightningFired: 1,
+            obstaclesSmashed: ev.obstaclesBroken ?? 0,
+          });
           this.effects.triggerShake(7, 240);
           const lx = (ev.col + 0.5) * cell;
           this.effects.spawnLightningBolt(lx, this.renderer.boardHeight, '#00f5ff');
@@ -483,6 +496,7 @@ class GameApp {
         }
         case 'rainbowSurge': {
           this.sound.playRainbow();
+          this.saveData = recordCareerStats({ rainbowSurges: 1 });
           const vy = (ev.row - BUFFER_ROWS) * cell;
           this.effects.spawnRowSweep(vy, this.renderer.boardWidth, cell, '#ffe600');
           for (const c of ev.clearedCells) {
@@ -524,6 +538,7 @@ class GameApp {
           break;
         case 'combo':
           this.sound.playCombo(ev.combo);
+          this.saveData = recordCareerStats({ maxCombo: ev.combo });
           this.effects.spawnPopup(
             this.renderer.boardWidth / 2,
             cell * 3,
