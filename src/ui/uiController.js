@@ -1,7 +1,12 @@
 import { PIECE_STYLES, SPECIAL_DESCRIPTIONS } from '../engine/constants.js';
-import { LEVELS } from '../engine/levels.js';
+import { LEVELS, MAX_LEVEL } from '../engine/levels.js';
 import { isSpecialPieceType } from '../engine/pieces.js';
-import { DEFAULT_KEY_BINDINGS, getHighestUnlockedLevel } from '../engine/storage.js';
+import {
+  DEFAULT_KEY_BINDINGS,
+  getHighestUnlockedLevel,
+  getNextResumeLevel,
+  getTotalStars,
+} from '../engine/storage.js';
 import { THEMES } from '../engine/themes.js';
 
 const KEY_LABELS = Object.freeze({
@@ -51,6 +56,9 @@ export class UIController {
       levelCardsGrid: document.getElementById('level-cards-grid'),
       menuBestScore: document.getElementById('menu-best-score'),
       menuEndlessBest: document.getElementById('menu-endless-best'),
+      playBtn: document.getElementById('play-btn'),
+      masterySummary: document.getElementById('mastery-summary'),
+      masteryFill: document.getElementById('mastery-fill'),
       menuMuteBtn: document.getElementById('menu-mute-btn'),
       gameMuteBtn: document.getElementById('game-mute-btn'),
 
@@ -367,6 +375,21 @@ export class UIController {
     this.els.menuBestScore.textContent = saveData.bestScore.toLocaleString();
     if (this.els.menuEndlessBest) {
       this.els.menuEndlessBest.textContent = (saveData.endlessBestScore ?? 0).toLocaleString();
+    }
+    const clearedCount = saveData.completedLevels.length;
+    const totalStars = getTotalStars(saveData);
+    if (this.els.masterySummary) {
+      this.els.masterySummary.textContent = `${clearedCount} / ${MAX_LEVEL} Stages · ${totalStars} / ${MAX_LEVEL * 3} ★`;
+    }
+    if (this.els.masteryFill) {
+      this.els.masteryFill.style.inlineSize = `${Math.round((clearedCount / MAX_LEVEL) * 100)}%`;
+    }
+    if (this.els.playBtn) {
+      const nextLvl = getNextResumeLevel(saveData);
+      this.els.playBtn.textContent =
+        clearedCount > 0 && nextLvl <= MAX_LEVEL
+          ? `Continue LVL ${String(nextLvl).padStart(2, '0')}`
+          : 'Play Arcade';
     }
     this.syncAudioUI(saveData.settings);
 

@@ -143,6 +143,18 @@ export function getHighestUnlockedLevel(saveData) {
   return Math.min(MAX_LEVEL, maxCompleted + 1);
 }
 
+export function getNextResumeLevel(saveData) {
+  const maxCompleted = saveData?.completedLevels?.length
+    ? Math.max(...saveData.completedLevels)
+    : 0;
+  return Math.min(MAX_LEVEL, maxCompleted + 1);
+}
+
+export function getTotalStars(saveData) {
+  const starsObj = saveData?.levelStars ?? {};
+  return Object.values(starsObj).reduce((sum, n) => sum + (Number(n) || 0), 0);
+}
+
 export function resetAllProgress() {
   const current = loadSaveData();
   const fresh = structuredClone(DEFAULT_SAVE);

@@ -446,6 +446,27 @@
     font-size: 0.88rem;
   }
 
+  .mastery-pill {
+    display: grid;
+    gap: 0.3rem;
+    min-inline-size: 210px;
+    padding: 0.48rem 0.75rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-panel);
+  }
+
+  .mastery-text {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--neon-yellow);
+    text-align: end;
+  }
+
+  .mastery-track {
+    block-size: 6px;
+  }
+
   .level-cards-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

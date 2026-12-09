@@ -4,6 +4,7 @@ import { analyzeGameOverDebrief, computeStageHint, getLiveStageClue } from './en
 import { ENDLESS_CONFIG, getLevelConfig, MAX_LEVEL } from './engine/levels.js';
 import { getThemeConfig } from './engine/themes.js';
 import {
+  getNextResumeLevel,
   loadSaveData,
   recordLevelResult,
   resetAllProgress,
@@ -52,7 +53,8 @@ class GameApp {
     this.ui = new UIController({
       onStartCampaign: () => {
         this.campaignScore = 0;
-        this.prepareLevel(1);
+        const startLvl = getNextResumeLevel(this.saveData);
+        this.prepareLevel(startLvl);
       },
       onStartEndless: () => {
         this.campaignScore = 0;
