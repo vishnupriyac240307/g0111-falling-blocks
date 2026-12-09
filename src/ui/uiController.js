@@ -74,6 +74,7 @@ export class UIController {
       hintStageText: document.getElementById('hint-stage-text'),
       hudHintBtn: document.getElementById('hud-hint-btn'),
       hintCardBtn: document.getElementById('hint-card-btn'),
+      snapHintBtn: document.getElementById('snap-hint-btn'),
 
       hudScore: document.getElementById('hud-score'),
       hudBest: document.getElementById('hud-best'),
@@ -161,6 +162,10 @@ export class UIController {
     this.els.coachToggleBtn?.addEventListener('click', (e) => {
       e.currentTarget.blur();
       this.callbacks.onToggleCoach?.();
+    });
+    this.els.snapHintBtn?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      this.callbacks.onSnapToHint?.();
     });
     document.getElementById('hud-help-btn').addEventListener('click', (e) => {
       e.currentTarget.blur();
@@ -552,7 +557,14 @@ export class UIController {
       }
     }
     this.els.hintStageText.textContent = hint.stageClue || '';
+    if (this.els.snapHintBtn) {
+      this.els.snapHintBtn.hidden = !(active && hint.target);
+    }
     this.els.hintCard.classList.toggle('is-active', active);
+  }
+
+  hideSnapButton() {
+    if (this.els.snapHintBtn) this.els.snapHintBtn.hidden = true;
   }
 
   updateLiveCoachClue(clueText) {

@@ -424,6 +424,23 @@ export class GameEngine {
     return this.rotateBySteps(2);
   }
 
+  alignActivePieceTo(targetX, rotDelta = 0) {
+    if (this.status !== 'playing' || !this.activePiece) return false;
+    if (rotDelta > 0) {
+      this.rotateBySteps(rotDelta);
+    }
+    if (
+      typeof targetX === 'number' &&
+      this.isValidPosition(this.activePiece.matrix, targetX, this.activePiece.y, true)
+    ) {
+      this.activePiece.x = targetX;
+      this.resetLockTimerOnAction();
+      this.emit('move', { deltaX: 0 });
+      return true;
+    }
+    return false;
+  }
+
   softDropStep() {
     if (this.status !== 'playing' || !this.activePiece) return false;
     if (

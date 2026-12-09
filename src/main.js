@@ -66,6 +66,7 @@ class GameApp {
       onRestartLevel: () => this.restartCurrentLevel(),
       onNextLevel: () => this.prepareLevel(Math.min(MAX_LEVEL, this.engine.level + 1)),
       onRequestHint: () => this.triggerStageHint(),
+      onSnapToHint: () => this.snapActiveToHint(),
       onToggleCoach: () => this.applySettings({ autoCoach: this.saveData.settings.autoCoach === false }),
       onTogglePause: () => this.handleInputAction('pause'),
       onResume: () => this.resumeFromPause(),
@@ -234,6 +235,15 @@ class GameApp {
     this.activeHintTarget = null;
     this.hintTargetTimerMs = 0;
     this.ui.els.hintCard.classList.remove('is-active');
+    this.ui.hideSnapButton?.();
+  }
+
+  snapActiveToHint() {
+    if (!this.inGameView || this.engine.status !== 'playing' || !this.activeHintTarget) return;
+    const { x, rotDelta } = this.activeHintTarget;
+    if (this.engine.alignActivePieceTo(x, rotDelta ?? 0)) {
+      this.sound.playRotate();
+    }
   }
 
   triggerStageHint() {

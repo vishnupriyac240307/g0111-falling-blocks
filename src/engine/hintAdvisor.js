@@ -128,8 +128,10 @@ function adviseBomb(engine, piece) {
     stageClue: buildStageClue(engine),
     target: {
       kind: 'blast',
+      x: best.col,
       col: best.col,
       row: best.landY,
+      rotDelta: 0,
       cells: best.blastCells,
     },
   };
@@ -167,8 +169,10 @@ function adviseLightning(engine, piece) {
     stageClue: buildStageClue(engine),
     target: {
       kind: 'column',
+      x: best.col,
       col: best.col,
       row: BUFFER_ROWS,
+      rotDelta: 0,
       cells: [],
     },
   };
@@ -214,8 +218,10 @@ function adviseRainbow(engine, piece) {
     stageClue: buildStageClue(engine),
     target: {
       kind: 'piece',
+      x: best.col,
       col: best.col,
       row: best.landY,
+      rotDelta: 0,
       cells: [{ row: best.landY, col: best.col }],
     },
   };
